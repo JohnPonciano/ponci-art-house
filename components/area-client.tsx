@@ -51,7 +51,7 @@ export function PriceForm({ workId, price, pct }: { workId: string; price: numbe
   const { run, pending } = useAct(); const [v, setV] = useState(brl(price)); const [err, setErr] = useState("");
   const n = parseMoney(v);
   return (
-    <form className="d-buy offer" noValidate onSubmit={(e) => { e.preventDefault(); if (n < 500) { setErr("Informe um valor de pelo menos R$ 500."); return; } setErr(""); run(() => A.updatePrice(workId, n), "Preço atualizado na vitrine."); }}>
+    <form className="d-buy offer" noValidate onSubmit={(e) => { e.preventDefault(); if (!(n >= 1)) { setErr("Informe um preço."); return; } setErr(""); run(() => A.updatePrice(workId, n), "Preço atualizado na vitrine."); }}>
       <div className="row">
         <div className={"field" + (err ? " bad" : "")}><label className="lab" htmlFor="i-price">Preço na vitrine</label>
           <input id="i-price" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => n && setV(brl(n))} aria-describedby="e-price" /><p className="err" id="e-price">{err}</p></div>

@@ -60,7 +60,7 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
     if (!v.medium.trim()) e.medium = "Escolha ou escreva a técnica.";
     if (!(+v.h >= 5 && +v.h <= 600)) e.h = "Entre 5 e 600 cm.";
     if (!(+v.w >= 5 && +v.w <= 600)) e.w = "Entre 5 e 600 cm.";
-    if (v.orig && price < 500) e.price = "A partir de R$ 500.";
+    if (v.orig && !(price >= 1)) e.price = "Informe o preço do original.";
     if (!v.orig && !printOk) e.photo = `Pra vender só prints, a foto precisa de pelo menos ${PRINT_MIN[0]} × ${PRINT_MIN[1]} px em JPG ou PNG.`;
     if (!(+v.year >= 1950 && +v.year <= YEAR)) e.year = `Entre 1950 e ${YEAR}.`;
     setErr(e);

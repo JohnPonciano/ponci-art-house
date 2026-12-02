@@ -98,7 +98,7 @@ export async function updateWorkReview(workId: string, v: {
   title: string; year: number; medium: string; h: number; w: number; edition: string; price: number; description: string; reproduction: boolean;
 }): Promise<Result> {
   if (!v.title.trim() || !v.medium.trim()) return { ok: false, error: "Preencha título e técnica." };
-  if (!(v.price >= 500)) return { ok: false, error: "Preço mínimo de R$ 500." };
+  if (!(v.price >= 1)) return { ok: false, error: "Informe um preço." };
   if (v.description.trim().length < 40) return { ok: false, error: "A descrição precisa de pelo menos 40 caracteres." };
   return rpc("update_work_review", { p_work: workId, p: { ...v, h: Math.round(v.h), w: Math.round(v.w), price: Math.round(v.price) } });
 }

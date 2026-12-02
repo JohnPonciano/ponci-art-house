@@ -17,7 +17,7 @@ import { BuyModes } from "@/components/prints/BuyModes";
 import { BuyButtons } from "@/components/shop/BuyButtons";
 import { brlCents } from "@/lib/format";
 import { printOptions, workIsDemo } from "@/lib/prints";
-import { brl, catNo, CAT, dateBR, dims, dimsIn, EVENT_LABEL, firstName, PSTATUS, STATUS } from "@/lib/format";
+import { brl, catNo, CAT, dateBR, dims, dimsIn, EVENT_LABEL, firstName, PSTATUS, STATUS, printOnly } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const a = await workBySlug((await params).slug); return { title: a?.title || "Obra" };
@@ -35,7 +35,9 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
   const rel = [...cat.filter((x) => x.artist_id === a.artist_id && x.id !== a.id), ...cat.filter((x) => x.artist_id !== a.artist_id && x.cat === a.cat && x.id !== a.id)].slice(0, 8);
   const demoWork = prints.length ? await workIsDemo(a.id) : false;
   const canBuyPrint = !demoWork || me.email.endsWith("@demo.ponci.art");
-  const originalBuy = (<>
+  const po = printOnly(a);
+  const originalBuy = po ? (adm ? <div className="d-buy"><p className="ob-price">Só print<small>O original não está à venda</small></p><Notice icon="shield">Você está vendo como admin.</Notice></div>
+    : <div className="d-buy"><p className="ob-price">Só print<small>O original não está à venda</small></p><Notice>Os prints desta obra ainda estão sendo preparados. Salve nos favoritos pra ver quando chegarem.</Notice></div>) : (<>
           {adm ? <div className="d-buy"><p className="ob-price">{brl(a.price)}<small>{STATUS[a.status][0]}</small></p><Notice icon="shield">Você está vendo como admin. Compras e favoritos ficam com os membros.</Notice><a className="btn ghost" href={`/admin/curadoria`}>Abrir na curadoria <Icon n="right" /></a></div>
             : myOrder ? <div className="d-buy"><span className="price">{brl(myOrder.amount)}<small>Reservada para você · {myOrder.ref}</small></span><Link className="btn" href="/colecionador/aquisicoes">Acompanhar aquisição <Icon n="right" /></Link></div>
             : a.status !== "published" ? <div className="d-buy"><span className="price">{brl(a.price)}<small>{a.status === "sold" ? "Vendida" : "Comprada por outro membro"}</small></span><Notice>{a.status === "sold" ? "O original já foi para a casa de alguém." : "Se o pagamento não sair em 3 dias, ela volta pra galeria. Salve nos favoritos pra ver."}</Notice></div>
@@ -55,7 +57,7 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
       <nav className="crumbs" aria-label="Trilha"><Link href="/colecionador">Acervo</Link><span aria-hidden="true">/</span><Link href={`/colecionador/artistas/${ar.member_code}`}>{ar.display_name}</Link><span aria-hidden="true">/</span><span aria-current="page">{a.title}</span></nav>
       <article className="detail">
         <div className="detail-media"><SwipeNav prev={prev ? `/colecionador/obras/${prev.slug}` : undefined} next={next ? `/colecionador/obras/${next.slug}` : undefined}>
-          <Zoomable a={a} caption={`${a.title} · ${ar.display_name} · ${a.year}`}><Slab a={a} label={a.status === "published" ? "Disponível na rede" : STATUS[a.status][0]} /></Zoomable></SwipeNav></div>
+          <Zoomable a={a} caption={`${a.title} · ${ar.display_name} · ${a.year}`}><Slab a={a} label={po ? "Prints à venda" : a.status === "published" ? "Disponível na rede" : STATUS[a.status][0]} /></Zoomable></SwipeNav></div>
         <div className="detail-info ob">
           <div className="d-no"><span className="g-tags"><span>{catNo(a.no)} · {CAT[a.cat]}</span><KindBadges a={{ ...a, prints: prints.length > 0 }} /></span>{!adm && <FavButton variant="link" workId={a.id} on={favs.includes(a.id)} title={a.title} />}</div>
           <header className="ob-head">
@@ -64,7 +66,8 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
             <p className="ob-line">{a.medium} · {dims(a)}</p>
           </header>
           <section className="ob-buy" aria-label="Aquisição">
-          {prints.length > 0 && !adm ? <BuyModes original={originalBuy} print={<BuyerPrints options={prints} artist={ar.display_name} workId={a.id} demo={demoWork} canBuy={canBuyPrint} />}
+          {prints.length > 0 && !adm && po ? <BuyerPrints options={prints} artist={ar.display_name} workId={a.id} demo={demoWork} canBuy={canBuyPrint} />
+          : prints.length > 0 && !adm ? <BuyModes original={originalBuy} print={<BuyerPrints options={prints} artist={ar.display_name} workId={a.id} demo={demoWork} canBuy={canBuyPrint} />}
             initial={a.status === "published" || myOrder ? "original" : "print"}
             originalLabel={myOrder ? "Reservada para você" : a.status === "published" ? `Peça única · ${brl(a.price)}` : a.status === "sold" ? "Vendida" : "Reservada"}
             printLabel={`A partir de ${brlCents(Math.min(...prints.map((x) => x.price_cents)))}`} /> : originalBuy}
@@ -80,7 +83,7 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
             <dl className="spec">
               <dt>Ano</dt><dd>{a.year}</dd><dt>Técnica</dt><dd>{a.medium}</dd>
               <dt>Dimensões</dt><dd>{dims(a)}<small>{dimsIn(a)}</small></dd>
-              <dt>Edição</dt><dd>{a.edition || (a.reproduction ? "Reprodução" : "Obra única")}{a.reproduction && <small>Reprodução, não é a obra original</small>}</dd>
+              <dt>Edição</dt><dd>{a.edition || (a.reproduction ? "Reprodução" : "Obra única")}{a.reproduction && <small>Reprodução, não é a obra original</small>}{po && <small>Original fora de venda: só prints</small>}</dd>
               <dt>Procedência</dt><dd>Direto do ateliê<small>{ar.city}</small></dd>
             </dl>
           </section>

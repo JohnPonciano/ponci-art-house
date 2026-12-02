@@ -4,13 +4,13 @@ import { ArtImage } from "./ArtImage";
 import { Icon } from "./Icon";
 import { FavButton } from "./area-client";
 import { Rail } from "./GalleryClient";
-import { brl, catNo, dims, CAT } from "@/lib/format";
+import { brl, catNo, dims, CAT, printOnly } from "@/lib/format";
 import type { Work } from "@/lib/data";
 import { KindBadges } from "./ui";
 
 /** Obra como numa parede de galeria: a peça na parede e a etiqueta (plaqueta) embaixo. */
 export function GalleryCard({ a, fav, size = "m" }: { a: Work; fav?: boolean; size?: "m" | "l" }) {
-  const sold = a.status !== "published";
+  const po = printOnly(a), sold = !po && a.status !== "published";
   return (
     <article className={"g-card g-" + size}>
       <Link href={`/colecionador/obras/${a.slug}`} className="g-link">
@@ -20,7 +20,7 @@ export function GalleryCard({ a, fav, size = "m" }: { a: Work; fav?: boolean; si
           <h3 className="g-title">{a.title}</h3>
           <span className="g-artist">{a.artist?.display_name}</span>
           <span className="g-meta">{a.medium} · {dims(a)}</span>
-          <span className="g-price">{a.status === "published" ? brl(a.price) : a.prints ? "Apenas print disponível" : a.status === "sold" ? "Vendida" : "Indisponível no momento"}</span>
+          <span className="g-price">{po ? (a.prints ? "Prints à venda" : "Prints em breve") : a.status === "published" ? brl(a.price) : a.prints ? "Apenas print disponível" : a.status === "sold" ? "Vendida" : "Indisponível no momento"}</span>
         </div>
       </Link>
       {fav != null && <FavButton workId={a.id} on={fav} title={a.title} />}

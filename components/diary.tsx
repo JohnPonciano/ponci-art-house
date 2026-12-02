@@ -42,7 +42,7 @@ export function PostCard({ p, viewer, saved, liked, interested, base, comments =
         <div className="post-work">
           <span className="lab">{catNo(p.work.no)} · {p.work.year}</span>
           {workHref ? <Link href={workHref}><b>{p.work.title}</b></Link> : <b>{p.work.title}</b>}
-          <span className="hint">{p.work.medium}{viewer.role !== "artist" || mine ? ` · ${brl(p.work.price)}` : ""}{p.work.status !== "published" ? " · indisponível" : ""}</span>
+          <span className="hint">{p.work.medium}{p.work.original_for_sale === false ? " · só print" : <>{viewer.role !== "artist" || mine ? ` · ${brl(p.work.price)}` : ""}{p.work.status !== "published" ? " · indisponível" : ""}</>}</span>
         </div>)}
       {p.removed_at && <p className="err-box" style={{ margin: "0 16px 16px" }}>Removida pela administração{p.removed_reason ? `: ${p.removed_reason}` : "."}</p>}
       <footer className="post-actions">

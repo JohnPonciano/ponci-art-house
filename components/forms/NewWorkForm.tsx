@@ -21,7 +21,7 @@ const PRINT_MIN: [number, number] = [3508, 2480];
 
 export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
   const router = useRouter(); const toast = useToast(); const [pending, start] = useTransition();
-  const [v, setV] = useState({ title: "", medium: "", cat: "painting", h: "", w: "", price: "", year: String(YEAR), desc: "", edition: "", repro: false, inc: true, depth: "", weight: "", prints: true });
+  const [v, setV] = useState({ title: "", medium: "", cat: "painting", h: "", w: "", price: "", year: String(YEAR), desc: "", edition: "", repro: false, inc: true, depth: "", weight: "", prints: true, orig: true });
   const [err, setErr] = useState<Record<string, string>>({}); const [status, setStatus] = useState("");
   const [photo, setPhoto] = useState<{ blob: Blob; thumb: Blob; url: string; w: number; h: number; file: File; ow: number; oh: number } | null>(null);
   const [over, setOver] = useState(false);
@@ -60,7 +60,8 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
     if (!v.medium.trim()) e.medium = "Escolha ou escreva a técnica.";
     if (!(+v.h >= 5 && +v.h <= 600)) e.h = "Entre 5 e 600 cm.";
     if (!(+v.w >= 5 && +v.w <= 600)) e.w = "Entre 5 e 600 cm.";
-    if (price < 500) e.price = "A partir de R$ 500.";
+    if (v.orig && price < 500) e.price = "A partir de R$ 500.";
+    if (!v.orig && !printOk) e.photo = `Pra vender só prints, a foto precisa de pelo menos ${PRINT_MIN[0]} × ${PRINT_MIN[1]} px em JPG ou PNG.`;
     if (!(+v.year >= 1950 && +v.year <= YEAR)) e.year = `Entre 1950 e ${YEAR}.`;
     setErr(e);
     if (Object.keys(e).length) { setStatus("Falta pouco: confira os campos marcados."); document.getElementById(e.photo ? "f-photo" : "i-" + Object.keys(e)[0])?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
@@ -74,14 +75,14 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
       if (error) { setStatus("Não foi possível enviar a foto: " + error.message); return; }
       // prints: a foto original (sem redução) vai para o cofre privado e vira o arquivo de impressão
       let master: { path: string; w: number; h: number } | null = null;
-      if (v.prints && !v.repro && printOk) {
+      if ((v.prints || !v.orig) && !v.repro && printOk) {
         const ext = photo!.file.type === "image/png" ? "png" : "jpg", mp = `${userId}/${id}.${ext}`;
         const up = await sb.storage.from("print-masters").upload(mp, photo!.file, { contentType: photo!.file.type });
         if (!up.error) master = { path: mp, w: photo!.ow, h: photo!.oh };
       }
-      const r = await createWork({ title: v.title, year: +v.year, cat: v.cat, medium: v.medium, h: +v.h, w: +v.w, edition: v.edition, price, description: v.desc,
+      const r = await createWork({ title: v.title, year: +v.year, cat: v.cat, medium: v.medium, h: +v.h, w: +v.w, edition: v.edition, price: v.orig ? price : 0, original_for_sale: v.orig, description: v.desc,
         gen: {}, reproduction: v.repro, depth_cm: +v.depth.replace(/\D/g, "") || null, ship_included: v.inc, weight_kg: +v.weight.replace(",", ".") || null,
-        image_path: path, img_w: photo!.w, img_h: photo!.h, prints_wanted: v.prints && !v.repro, print_master: master });
+        image_path: path, img_w: photo!.w, img_h: photo!.h, prints_wanted: (v.prints || !v.orig) && !v.repro, print_master: master });
       if (!r.ok) { setStatus(r.error!); return; }
       toast("Obra enviada! A curadoria responde em até 3 dias úteis."); router.push(`/artista/obras/${r.data!.slug}`);
     });
@@ -118,10 +119,17 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
             <Field name="w" label="Largura (cm)" inputMode="decimal" placeholder="Ex.: 80" value={v.w} onChange={on("w")} error={err.w} />
           </div>
 
-          <Field name="price" label="5 · Preço do original (com frete)" placeholder="R$ 0" inputMode="numeric" aside={price ? `Você recebe ${brl(price - Math.round((price * pct) / 100))}` : ""}
-            value={v.price} onChange={on("price")} onBlur={() => price && setV({ ...v, price: brl(price) })} error={err.price} />
+          <div className="field"><span className="lab">5 · O que você vende</span>
+            <div className="nw-chips" role="group" aria-label="O que você vende">
+              <button type="button" aria-pressed={v.orig} onClick={() => setV({ ...v, orig: true })}>O original (e prints, se quiser)</button>
+              <button type="button" aria-pressed={!v.orig} onClick={() => setV({ ...v, orig: false })}>Só prints</button></div>
+            {!v.orig && <p className="hint">O original fica com você. A obra aparece na galeria com a etiqueta <b>Só print</b>, e a foto vira o arquivo de impressão.</p>}
+          </div>
 
-          {!v.repro && <label className="check nw-prints"><input type="checkbox" checked={v.prints} onChange={(e) => setV({ ...v, prints: e.target.checked })} />
+          {v.orig && <Field name="price" label="Preço do original (com frete)" placeholder="R$ 0" inputMode="numeric" aside={price ? `Você recebe ${brl(price - Math.round((price * pct) / 100))}` : ""}
+            value={v.price} onChange={on("price")} onBlur={() => price && setV({ ...v, price: brl(price) })} error={err.price} />}
+
+          {!v.repro && v.orig && <label className="check nw-prints"><input type="checkbox" checked={v.prints} onChange={(e) => setV({ ...v, prints: e.target.checked })} />
             <span><b>Também quero vender prints desta obra.</b> {!photo ? "A foto que você enviar vira o arquivo de impressão." : printOk
               ? "Sua foto tem qualidade pra impressão. Depois da aprovação, os prints ficam prontos: é só conferir os valores e autorizar."
               : `Pra imprimir, a foto precisa de pelo menos ${PRINT_MIN[0]} × ${PRINT_MIN[1]} px em JPG ou PNG. Pode seguir assim: depois da aprovação você envia o arquivo maior.`}</span></label>}

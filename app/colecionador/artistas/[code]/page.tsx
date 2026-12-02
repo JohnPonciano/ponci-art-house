@@ -1,3 +1,4 @@
+import { printOnly } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { requireMember, isAdminView } from "@/lib/supabase/server";
 import { artistByCode, postsByArtist, myFollows, myLikes } from "@/lib/diary";
@@ -30,7 +31,7 @@ export default async function Artista({ params }: { params: Promise<{ code: stri
       {works.length > 0 && <section className="sub-sec" aria-labelledby="ob-t">
         <SecHead n="01" eyebrow="Obras na rede" title={<>No <em>acervo</em></>} id="ob-t" href={`/colecionador?artist=${a.id}`} linkText="Ver no acervo" />
         <div className="board">{works.slice(0, 3).map((w) => <WorkCard key={w.id} a={w} href={`/colecionador/obras/${w.slug}`} fav={adm ? null : favs.includes(w.id)}
-          foot={<><span className="price">{brl(w.price)}<small>{w.status === "published" ? "Disponível" : "Indisponível"}</small></span><span className="go">Ver <Icon n="right" /></span></>} />)}</div>
+          foot={<>{printOnly(w) ? <span className="price">Só print<small>Prints à venda</small></span> : <span className="price">{brl(w.price)}<small>{w.status === "published" ? "Disponível" : "Indisponível"}</small></span>}<span className="go">Ver <Icon n="right" /></span></>} />)}</div>
       </section>}
       <section className="sub-sec" aria-labelledby="di-t">
         <SecHead n={works.length ? "02" : "01"} eyebrow="Na comunidade" title={<>Do <em>ateliê</em></>} id="di-t" href={`${com}/u/${a.member_code}`} linkText="Ver perfil na comunidade" />

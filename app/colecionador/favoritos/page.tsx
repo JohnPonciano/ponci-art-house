@@ -1,3 +1,4 @@
+import { printOnly } from "@/lib/format";
 import Link from "next/link";
 import { requireMember } from "@/lib/supabase/server";
 import { catalogue, favoriteIds } from "@/lib/data";
@@ -17,7 +18,7 @@ export default async function Favoritos() {
       <PageHead title="Favoritos" label="Lista de interesse" intro="Obras que você guardou. Se uma compra não for paga ou o preço mudar, elas continuam aqui." count={`${list.length} ${list.length === 1 ? "obra" : "obras"}`} />
       <div style={{ marginTop: "clamp(28px,4vw,48px)" }}>
         {list.length ? <div className="board cat">{list.map((a) => <WorkCard key={a.id} a={a} href={`/colecionador/obras/${a.slug}`} sub={a.artist?.display_name} fav
-            foot={<><span className="price">{brl(a.price)}<small>{a.status === "published" ? "Disponível" : "Indisponível no momento"}</small></span><span className="go">Ver <Icon n="right" /></span></>} />)}</div>
+            foot={<>{printOnly(a) ? <span className="price">Só print<small>Prints à venda</small></span> : <span className="price">{brl(a.price)}<small>{a.status === "published" ? "Disponível" : "Indisponível no momento"}</small></span>}<span className="go">Ver <Icon n="right" /></span></>} />)}</div>
           : <Empty title="Nenhuma obra salva." body="Use o marcador no canto de cada obra do acervo."><Link className="btn" href="/colecionador">Ir ao acervo <Icon n="right" /></Link></Empty>}
       </div>
     </div>

@@ -66,7 +66,7 @@ export function NoteView({ p, base, viewer, liked, saved, following, interested,
           <p className="rn-tags"><Link href={`${base}/?t=${p.topic}`}>#{TOPICS[p.topic]?.[0]}</Link>{p.work && <span>#{p.work.title.replace(/\s+/g, "")}</span>}</p>
           {p.work && <div className="rn-work-card">
             <span className="lab">{catNo(p.work.no)} · {p.work.year}</span>
-            <b>{p.work.title}</b><span className="hint">{p.work.medium}{viewer.role === "buyer" || mine ? ` · ${brl(p.work.price)}` : ""}{p.work.status !== "published" ? " · indisponível" : ""}</span>
+            <b>{p.work.title}</b><span className="hint">{p.work.medium}{p.work.original_for_sale === false ? " · só print" : <>{viewer.role === "buyer" || mine ? ` · ${brl(p.work.price)}` : ""}{p.work.status !== "published" ? " · indisponível" : ""}</>}</span>
             {workHref && <a className="btn sm" href={workHref}>{viewer.role === "buyer" ? "Ver obra no acervo" : "Gerenciar obra"} <Icon n="right" /></a>}
           </div>}
           <p className="rn-meta"><time dateTime={p.created_at}>{ago(p.created_at)}</time> · {p.author.city}</p>

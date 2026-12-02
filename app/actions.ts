@@ -55,7 +55,7 @@ export async function createWork(v: {
   title: string; year: number; cat: string; medium: string; h: number; w: number; edition?: string; price: number;
   description: string; gen: any; image_path?: string | null; img_w?: number | null; img_h?: number | null; reproduction?: boolean;
   depth_cm?: number | null; weight_kg?: number | null; ship_included?: boolean;
-  prints_wanted?: boolean; print_master?: { path: string; w: number; h: number } | null;
+  prints_wanted?: boolean; print_master?: { path: string; w: number; h: number } | null; original_for_sale?: boolean;
 }): Promise<Result<{ slug: string }>> {
   const me = await getMe();
   if (!me || me.role !== "artist") return { ok: false, error: "Somente artistas cadastram obras." };
@@ -67,7 +67,8 @@ export async function createWork(v: {
     const slug = i === 0 ? base : `${base}-${Math.floor(Math.random() * 900 + 100)}`;
     const { error } = await sb.from("works").insert({
       slug, artist_id: me.id, title: v.title.trim(), year: v.year, cat: v.cat, medium: v.medium.trim(), h: Math.round(v.h), w: Math.round(v.w),
-      edition: v.edition?.trim() || null, price: Math.round(v.price), status: "review",
+      edition: v.edition?.trim() || null, price: v.original_for_sale === false ? 0 : Math.round(v.price), status: "review",
+      ...(v.original_for_sale === false ? { original_for_sale: false } : {}),
       description: v.description.trim().split(/\n+/).map((s) => s.trim()).filter(Boolean),
       gen: v.gen || {}, image_path: v.image_path || null, img_w: v.img_w || null, img_h: v.img_h || null,
       ...(v.reproduction ? { reproduction: true } : {}),

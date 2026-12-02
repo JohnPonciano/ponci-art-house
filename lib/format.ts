@@ -61,3 +61,8 @@ export const masterPxNeeded = (wCm: number, hCm: number, dpi: number): [number, 
 };
 export const masterFits = (w: number, h: number, need: [number, number]) => Math.max(w, h) >= need[0] && Math.min(w, h) >= need[1];
 export const cm = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+
+/** Obra só print: a artista vende reproduções, o original não está à venda. */
+export const printOnly = (a: { original_for_sale?: boolean | null }) => a.original_for_sale === false;
+/** O original pode ser comprado agora. */
+export const originalOnSale = (a: { status?: string; original_for_sale?: boolean | null }) => a.status === "published" && !printOnly(a);

@@ -1,3 +1,4 @@
+import { printOnly } from "@/lib/format";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArtImage, type ArtLike } from "./ArtImage";
@@ -40,7 +41,8 @@ export const Reprod = ({ a }: { a: { reproduction?: boolean | null } }) =>
 export const PrintTag = ({ a }: { a: { prints?: boolean } }) =>
   a.prints ? <span className="tag t-print" title="Prints autorizados pela artista à venda">+ Print</span> : null;
 /** O que é a peça: original (e se ainda está disponível) ou reprodução, e se tem print à venda. */
-export const KindBadges = ({ a }: { a: { reproduction?: boolean | null; status?: string; prints?: boolean } }) => a.reproduction ? <Reprod a={a} /> : (
+export const KindBadges = ({ a }: { a: { reproduction?: boolean | null; status?: string; prints?: boolean; original_for_sale?: boolean | null } }) => a.reproduction ? <Reprod a={a} /> : printOnly(a) ? (
+  <span className="tag t-print" title="Só prints: o original não está à venda">Só print</span>) : (
   <><span className="tag t-orig" title="Obra original, peça única">{a.status === "sold" ? "Original vendido" : a.status === "reserved" ? "Original reservado" : "Original"}</span><PrintTag a={a} /></>);
 export const Tag = ({ s, kind = "work" }: { s: string; kind?: "work" | "proposal" }) => {
   const m = (kind === "work" ? STATUS : PSTATUS)[s];

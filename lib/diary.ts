@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { type Topic, type Person, type PostMedia, type Comment, type Post } from "@/lib/community";
 export * from "@/lib/community";
 const PERSON = "id,role,display_name,city,practice,member_code,show_name,handle,avatar_path";
-export const SEL = `id,kind,topic,title,body,created_at,removed_at,removed_reason,author:profiles!posts_artist_id_fkey(${PERSON}),media:post_media(id,position,path,gen,w,h),work:works(id,slug,title,year,price,status,h,w,gen,image_path,img_w,img_h,medium,no),likes:post_likes(count),comments:post_comments(count)`;
+export const SEL = `id,kind,topic,title,body,created_at,removed_at,removed_reason,author:profiles!posts_artist_id_fkey(${PERSON}),media:post_media(id,position,path,gen,w,h),work:works(id,slug,title,year,price,status,h,w,gen,image_path,img_w,img_h,medium,no,original_for_sale),likes:post_likes(count),comments:post_comments(count)`;
 const one = (x: any) => (Array.isArray(x) ? x[0] : x);
 const cnt = (x: any) => (Array.isArray(x) ? x[0]?.count ?? 0 : x?.count ?? 0);
 export const norm = (p: any): Post => ({ ...p, author: one(p.author), work: one(p.work) || null, likes: cnt(p.likes), comments: cnt(p.comments),

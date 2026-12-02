@@ -1,3 +1,4 @@
+import { printOnly } from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/supabase/server";
@@ -44,7 +45,7 @@ export default async function ObraArtista({ params }: { params: Promise<{ slug: 
             {me.email.endsWith("@demo.ponci.art") && <ActButton action="approveWorkDemo" args={[a.id]} ok="Obra aprovada e publicada na vitrine.">Simular aprovação da curadoria <Icon n="check" /></ActButton>}
             <ActButton action="withdrawWork" args={[a.id]} ok="Envio retirado." className="linkbtn" go="/artista/obras" confirm="Retirar o envio? A obra será apagada.">Retirar envio</ActButton>
           </div>}
-          {a.status === "published" && <PriceForm workId={a.id} price={a.price} pct={pct} />}
+          {a.status === "published" && (printOnly(a) ? <div className="d-buy"><span className="price">Só print<small>O original não está à venda</small></span></div> : <PriceForm workId={a.id} price={a.price} pct={pct} />)}
           {(a.status === "reserved" || a.status === "sold") && <div className="d-buy">
             <span className="price">{brl(o ? o.amount : a.price)}<small>{STATUS[a.status][0]}{o ? " · " + o.ref : ""}</small></span>
             {o && <Link className="btn ghost" href="/artista/vendas">Acompanhar venda <Icon n="right" /></Link>}</div>}

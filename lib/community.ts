@@ -18,7 +18,7 @@ export type Comment = { id: string; post_id: string; parent_id: string | null; b
 export type Post = {
   id: string; kind: "post" | "obra_nova"; topic: Topic; title: string; body: string; created_at: string; removed_at: string | null; removed_reason?: string;
   author: Person; media: PostMedia[]; likes: number; comments: number;
-  work: { id: string; slug: string; title: string; year: number; price: number; status: string; h: number; w: number; gen: any; image_path: string | null; img_w: number | null; img_h: number | null; medium: string; no: number } | null;
+  work: { id: string; slug: string; title: string; year: number; price: number; status: string; h: number; w: number; gen: any; image_path: string | null; img_w: number | null; img_h: number | null; medium: string; no: number; original_for_sale?: boolean } | null;
 };
 /** Nome público: artistas pelo nome; colecionadores pelo código, salvo se escolheram mostrar o nome. */
 /** Perfil oficial da PONCI na Comunidade (@ponci.art). */

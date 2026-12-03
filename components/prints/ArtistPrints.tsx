@@ -132,7 +132,10 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
       {o && <p className="pr-state"><span className={"tag " + STATUS[o.status][1]}>{STATUS[o.status][0]}</span>
         {o.sold_count > 0 && <span>{o.sold_count} vendido{o.sold_count > 1 ? "s" : ""}{o.edition === "limited" ? ` de ${o.edition_max}` : ""}</span>}
         {o.status === "active" && <button type="button" className="linkbtn" disabled={pending} onClick={() => start(async () => { const r = await P.pausePrintOffer(o.id); toast(r.ok ? "Venda de prints pausada." : r.error!); router.refresh(); })}>Pausar venda</button>}</p>}
-      {ready && <p className="pr-ready"><b>Seus prints estão prontos.</b> Usamos a foto que você enviou e já sugerimos quanto você recebe em cada tamanho. Se estiver tudo certo, é só clicar em “Revisar e autorizar”.</p>}
+      {!o && master && <div className="pr-ready"><p><b>Quer colocar os prints à venda agora?</b> Um clique e entram na galeria nos tamanhos que o arquivo permite, com os valores sugeridos. Dá para mudar depois.</p>
+        <button type="button" className="btn" disabled={pending} onClick={() => start(async () => { const r = await P.publishSuggestedPrints(workId); toast(r.ok ? `Prints à venda em ${r.data} opç${r.data === 1 ? "ão" : "ões"}. A autorização ficou registrada.` : r.error!); if (r.ok) router.refresh(); })}>
+          {pending ? "Publicando…" : <>Colocar à venda com os valores sugeridos <Icon n="check" /></>}</button>
+        <p className="hint">Prefere escolher tamanhos e valores? Use os passos abaixo e clique em “Revisar e autorizar”.</p></div>}
       {!o && wanted && !prefill && <p className="pr-ready"><b>Quase lá.</b> Falta só o arquivo em alta resolução: envie no passo 1 abaixo. Os valores já estão sugeridos.</p>}
       {o?.paused_reason && <p className="sale-alert"><Icon n="info" />A PONCI pausou estes prints: {o.paused_reason}</p>}
       {locked && <p className="hint">Já houve venda: tipo de edição, tiragem, assinatura e numeração ficam como estão.</p>}

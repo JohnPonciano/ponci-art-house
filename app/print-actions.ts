@@ -32,6 +32,8 @@ export async function publishPrintOffer(offer: string, sha256: string) {
   return rpc("publish_print_offer", { p_offer: offer, p_sha256: sha256, p_ip: m.ip, p_ua: m.ua });
 }
 export const pausePrintOffer = async (offer: string) => rpc("pause_print_offer", { p_offer: offer });
+/** Obra publicada: põe os prints à venda com os valores sugeridos, num clique (autorização registrada). */
+export const publishSuggestedPrints = async (work: string) => rpc("publish_suggested_prints", { p_work: work });
 /** Recorte da obra para um formato de quadro (o arquivo recortado já está no cofre). */
 export const setPrintCrop = async (work: string, key: string, c: { path: string; w: number; h: number; x: number; y: number; cw: number; ch: number } | null) =>
   rpc("set_print_crop", { p_work: work, p_key: key, p_crop: c });

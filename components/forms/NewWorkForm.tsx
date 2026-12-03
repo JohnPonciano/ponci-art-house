@@ -23,7 +23,7 @@ const PRINT_MIN: [number, number] = [3508, 2480];
 
 export function NewWorkForm({ userId, pct, catalog }: { userId: string; pct: number; catalog?: { products: PrintProduct[]; sizes: PrintSize[]; avail: string[] | null } }) {
   const router = useRouter(); const toast = useToast(); const [pending, start] = useTransition();
-  const [v, setV] = useState({ title: "", medium: "", cat: "painting", h: "", w: "", price: "", year: String(YEAR), desc: "", edition: "", repro: false, inc: true, depth: "", weight: "", prints: true, orig: true });
+  const [v, setV] = useState({ title: "", medium: "", cat: "painting", h: "", w: "", price: "", year: String(YEAR), desc: "", edition: "", repro: false, inc: true, depth: "", weight: "", prints: true, orig: true, consent: true });
   const [err, setErr] = useState<Record<string, string>>({}); const [status, setStatus] = useState("");
   const [photo, setPhoto] = useState<{ blob: Blob; thumb: Blob; url: string; w: number; h: number; file: File; ow: number; oh: number } | null>(null);
   const [over, setOver] = useState(false);
@@ -85,7 +85,8 @@ export function NewWorkForm({ userId, pct, catalog }: { userId: string; pct: num
       }
       const r = await createWork({ title: v.title, year: +v.year, cat: v.cat, medium: v.medium, h: +v.h, w: +v.w, edition: v.edition, price: v.orig ? price : 0, original_for_sale: v.orig, description: v.desc,
         gen: {}, reproduction: v.repro, depth_cm: +v.depth.replace(/\D/g, "") || null, ship_included: v.inc, weight_kg: +v.weight.replace(",", ".") || null,
-        image_path: path, img_w: photo!.w, img_h: photo!.h, prints_wanted: (v.prints || !v.orig) && !v.repro, print_master: master });
+        image_path: path, img_w: photo!.w, img_h: photo!.h, prints_wanted: (v.prints || !v.orig) && !v.repro, print_master: master,
+        prints_consent: (v.prints || !v.orig) && !v.repro && v.consent && !!master });
       if (!r.ok) { setStatus(r.error!); return; }
       toast("Obra enviada! A curadoria responde em até 3 dias úteis."); router.push(`/artista/obras/${r.data!.slug}`);
     });
@@ -138,6 +139,9 @@ export function NewWorkForm({ userId, pct, catalog }: { userId: string; pct: num
               ? "Sua foto tem qualidade pra impressão. Depois da aprovação, os prints ficam prontos: é só conferir os valores e autorizar."
               : "A foto não serve pra nenhum tamanho de print (pequena ou não é JPG/PNG). Pode seguir assim: depois da aprovação você envia o arquivo maior."}</span></label>}
           {!v.repro && v.orig && v.prints && catalog && <PrintSupport products={catalog.products} sizes={catalog.sizes} avail={catalog.avail} dims={photo ? { w: photo.ow, h: photo.oh } : null} />}
+
+          {!v.repro && (v.prints || !v.orig) && <label className="check nw-consent"><input type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} />
+            <span><b>Autorizo a PONCI a vender prints desta obra com os valores sugeridos.</b> Quando a curadoria aprovar, os prints entram à venda sozinhos nos tamanhos que a foto permite. Dá para mudar valores, recortar ou pausar depois.</span></label>}
 
           <details className="nw-more">
             <summary className="lab">Mais detalhes (opcional)</summary>

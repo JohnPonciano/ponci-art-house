@@ -2329,3 +2329,5 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
   .crm-main{padding:16px 16px 48px}
   .crm-search input{width:140px}
 }
+.pr-ready{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.nw-consent{margin-top:4px}

@@ -2351,3 +2351,30 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 .obp-slow b{color:var(--ink);display:block}
 .pr-qlist{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px}
 .pr-qlist b{font-family:var(--grot)}
+/* ---------- nova obra: passo a passo ---------- */
+.nw-steps{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;counter-reset:s}
+.nw-steps li{border-top:3px solid var(--hair)}
+.nw-steps li.done{border-color:var(--ink)}
+.nw-steps li.now{border-color:var(--ocre)}
+.nw-steps button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 0;font:700 12px/1.2 var(--grot);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);width:100%}
+.nw-steps li.now button,.nw-steps li.done button{color:var(--ink)}
+.nw-steps i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid currentColor;border-radius:50%;font-size:11px;flex:none}
+.nw-steps li.now i{background:var(--ocre);border-color:var(--ocre);color:var(--paper)}
+.nw-steps li.done i{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.nw-steps button:focus-visible{outline:2px solid var(--ocre);outline-offset:2px}
+@media (max-width:560px){.nw-steps span{display:none}.nw-steps li.now span{display:inline}}
+.nw-hello h3{margin:0 0 4px;font:400 clamp(22px,2.6vw,28px)/1.15 var(--serif, inherit)}
+.nw-hello p{margin:0;color:var(--muted);font-size:15px}
+.nw-sell{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nw-sell button{all:unset;cursor:pointer;box-sizing:border-box;border:var(--b);padding:16px;display:flex;flex-direction:column;gap:6px}
+.nw-sell button b{font:700 16px/1.2 var(--grot)}
+.nw-sell button span{font-size:14px;color:var(--muted)}
+.nw-sell button[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:color-mix(in srgb,var(--ocre) 8%,transparent)}
+.nw-sell button:focus-visible{outline:2px solid var(--ocre);outline-offset:2px}
+@media (max-width:560px){.nw-sell{grid-template-columns:1fr}}
+.nw-review{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:0;border-top:var(--b);padding-top:14px}
+.nw-review dt{font:700 12px/1.6 var(--grot);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.nw-review dd{margin:0;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+@media (max-width:560px){.nw-review{grid-template-columns:1fr}.nw-review dd{margin-bottom:6px}}
+.nw-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nw-nav .btn{margin-left:auto}

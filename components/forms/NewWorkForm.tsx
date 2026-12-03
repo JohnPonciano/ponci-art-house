@@ -19,6 +19,7 @@ const TECNICAS: [string, string][] = [
   ["Técnica mista", "mixed"], ["Desenho sobre papel", "paper"], ["Gravura", "edition"], ["Spray sobre tela", "painting"],
 ];
 const YEAR = new Date().getFullYear();
+const STEPS = ["Foto", "Sobre a obra", "Como vender", "Revisar"];
 // tamanho mínimo da foto para o menor print (A4 a 300 dpi): 3508 × 2480 px
 const PRINT_MIN: [number, number] = [3508, 2480];
 
@@ -56,19 +57,38 @@ export function NewWorkForm({ userId, pct, catalog }: { userId: string; pct: num
     setErr({ ...err, photo: "" });
   }
 
+  // passo a passo: 0 foto · 1 sobre a obra · 2 como vender · 3 revisar
+  const [step, setStep] = useState(0);
+  function errorsFor(st: number) {
+    const e: Record<string, string> = {};
+    if (st === 0 && !photo) e.photo = "Escolha uma foto da obra para continuar.";
+    if (st === 1) {
+      if (!v.title.trim()) e.title = "Dê um nome pra obra.";
+      if (!v.medium.trim()) e.medium = "Escolha ou escreva a técnica.";
+      if (!(+v.h >= 5 && +v.h <= 600)) e.h = "Entre 5 e 600 cm.";
+      if (!(+v.w >= 5 && +v.w <= 600)) e.w = "Entre 5 e 600 cm.";
+      if (!(+v.year >= 1950 && +v.year <= YEAR)) e.year = `Entre 1950 e ${YEAR}.`;
+    }
+    if (st === 2) {
+      if (v.orig && !(price >= 1)) e.price = "Informe o preço do original.";
+      if (!v.orig && !printOk) e.sell = "Pra vender só prints, a foto precisa servir pra pelo menos um tamanho (veja a lista), em JPG ou PNG. Volte ao passo 1 e troque por uma maior.";
+    }
+    return e;
+  }
+  function go(to: number) {
+    if (to > step) for (let st = step; st < to; st++) {
+      const e = errorsFor(st);
+      if (Object.keys(e).length) { setErr(e); setStatus("Falta pouco: confira o que está marcado."); setStep(st);
+        setTimeout(() => document.getElementById(e.photo ? "f-photo" : e.sell ? "f-sell" : "i-" + Object.keys(e)[0])?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); return; }
+    }
+    setErr({}); setStatus(""); setStep(to);
+    document.getElementById("nf-steps")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
-    const e: Record<string, string> = {};
-    if (!photo) e.photo = "Envie uma foto da obra.";
-    if (!v.title.trim()) e.title = "Dê um nome pra obra.";
-    if (!v.medium.trim()) e.medium = "Escolha ou escreva a técnica.";
-    if (!(+v.h >= 5 && +v.h <= 600)) e.h = "Entre 5 e 600 cm.";
-    if (!(+v.w >= 5 && +v.w <= 600)) e.w = "Entre 5 e 600 cm.";
-    if (v.orig && !(price >= 1)) e.price = "Informe o preço do original.";
-    if (!v.orig && !printOk) e.photo = "Pra vender só prints, a foto precisa servir pra pelo menos um tamanho (veja a lista abaixo), em JPG ou PNG.";
-    if (!(+v.year >= 1950 && +v.year <= YEAR)) e.year = `Entre 1950 e ${YEAR}.`;
-    setErr(e);
-    if (Object.keys(e).length) { setStatus("Falta pouco: confira os campos marcados."); document.getElementById(e.photo ? "f-photo" : "i-" + Object.keys(e)[0])?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (step < 3) { go(step + 1); return; }
+    for (let st = 0; st < 3; st++) if (Object.keys(errorsFor(st)).length) { go(3); return; }
     setStatus("");
     start(async () => {
       const sb = createClient(); const id = crypto.randomUUID(), path = `${userId}/${id}.jpg`;
@@ -113,65 +133,86 @@ export function NewWorkForm({ userId, pct, catalog }: { userId: string; pct: num
         <div className="preview-slab" aria-live="polite"><Slab a={preview} label="Em curadoria" /></div></div>
       <div className="acq-main">
         <form className="form" onSubmit={submit} noValidate>
-          <div className={"field" + (err.photo ? " bad" : "")} id="f-photo"><span className="lab">1 · Foto da obra</span>
-            <label className={"drop nw-drop" + (over ? " over" : "") + (photo ? " has" : "")} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}>
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => take(e.target.files?.[0])} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {photo ? <img src={photo.url} alt="" /> : <Icon n="upload" />}
-              <b>{photo ? "Trocar foto" : "Escolher foto"}</b>
-              <span>{photo ? `${photo.ow} × ${photo.oh} px` : "De frente, com boa luz e sem moldura. Quanto maior, melhor."}</span>
-            </label>
-            <p className="err">{err.photo || ""}</p>
-          </div>
+          <ol className="nw-steps" id="nf-steps" aria-label="Passos">{STEPS.map((t, i) => (
+            <li key={t} className={(i === step ? "now " : "") + (i < step ? "done" : "")}>
+              <button type="button" onClick={() => go(i)} aria-current={i === step ? "step" : undefined}><i>{i < step ? "✓" : i + 1}</i><span>{t}</span></button></li>))}</ol>
 
-          <Field name="title" label="2 · Nome da obra" placeholder="Ex.: Campo de Anil III" value={v.title} onChange={on("title")} error={err.title} />
-
-          <div className={"field" + (err.medium ? " bad" : "")}><span className="lab">3 · Técnica</span>
-            <div className="nw-chips" role="group" aria-label="Técnica">{TECNICAS.map(([t, c]) => (
-              <button key={t} type="button" aria-pressed={v.medium === t} onClick={() => setV({ ...v, medium: t, cat: c })}>{t}</button>))}</div>
-            <input id="i-medium" value={v.medium} onChange={on("medium")} placeholder="Ou escreva: ex. Óleo e folha de ouro sobre linho" />
-            <p className="err">{err.medium || ""}</p>
-          </div>
-
-          <div className="two">
-            <Field name="h" label="4 · Altura (cm)" inputMode="decimal" placeholder="Ex.: 100" value={v.h} onChange={on("h")} error={err.h} />
-            <Field name="w" label="Largura (cm)" inputMode="decimal" placeholder="Ex.: 80" value={v.w} onChange={on("w")} error={err.w} />
-          </div>
-
-          <div className="field"><span className="lab">5 · O que você vende</span>
-            <div className="nw-chips" role="group" aria-label="O que você vende">
-              <button type="button" aria-pressed={v.orig} onClick={() => setV({ ...v, orig: true })}>O original (e prints, se quiser)</button>
-              <button type="button" aria-pressed={!v.orig} onClick={() => setV({ ...v, orig: false })}>Só prints</button></div>
-            {!v.orig && <p className="hint">O original fica com você. A obra aparece na galeria com a etiqueta <b>Só print</b>, e a foto vira o arquivo de impressão.</p>}
-            {!v.orig && catalog && <PrintSupport products={catalog.products} sizes={catalog.sizes} avail={catalog.avail} dims={photo ? { w: photo.ow, h: photo.oh } : null} />}
-          </div>
-
-          {v.orig && <Field name="price" label="Preço do original (com frete)" placeholder="R$ 0" inputMode="numeric" aside={price ? `Você recebe ${brl(price - Math.round((price * pct) / 100))}` : ""}
-            value={v.price} onChange={on("price")} onBlur={() => price && setV({ ...v, price: brl(price) })} error={err.price} />}
-
-          {!v.repro && v.orig && <label className="check nw-prints"><input type="checkbox" checked={v.prints} onChange={(e) => setV({ ...v, prints: e.target.checked })} />
-            <span><b>Também quero vender prints desta obra.</b> {!photo ? "A foto que você enviar vira o arquivo de impressão." : printOk
-              ? "Sua foto tem qualidade pra impressão. Depois da aprovação, os prints ficam prontos: é só conferir os valores e autorizar."
-              : "A foto não serve pra nenhum tamanho de print (pequena ou não é JPG/PNG). Pode seguir assim: depois da aprovação você envia o arquivo maior."}</span></label>}
-          {!v.repro && v.orig && v.prints && catalog && <PrintSupport products={catalog.products} sizes={catalog.sizes} avail={catalog.avail} dims={photo ? { w: photo.ow, h: photo.oh } : null} />}
-
-          {!v.repro && (v.prints || !v.orig) && <label className="check nw-consent"><input type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} />
-            <span><b>Autorizo a PONCI a vender prints desta obra com os valores sugeridos.</b> Quando a curadoria aprovar, os prints entram à venda sozinhos nos tamanhos que a foto permite. Dá para mudar valores, recortar ou pausar depois.</span></label>}
-
-          <details className="nw-more">
-            <summary className="lab">Mais detalhes (opcional)</summary>
-            <div className="two">
-              <Field name="year" label="Ano" inputMode="numeric" value={v.year} onChange={on("year")} error={err.year} />
-              <Field as="select" name="cat" label="Categoria" value={v.cat} onChange={on("cat")}>{Object.keys(CAT).map((k) => <option key={k} value={k}>{CAT[k]}</option>)}</Field>
+          {step === 0 && <>
+            <div className="nw-hello"><h3>Que bom ter sua obra aqui.</h3><p>São 4 passos rápidos. Comece pela foto: é ela que o colecionador vê primeiro.</p></div>
+            <div className={"field" + (err.photo ? " bad" : "")} id="f-photo"><span className="lab">Foto da obra</span>
+              <label className={"drop nw-drop" + (over ? " over" : "") + (photo ? " has" : "")} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}>
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => take(e.target.files?.[0])} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {photo ? <img src={photo.url} alt="" /> : <Icon n="upload" />}
+                <b>{photo ? "Trocar foto" : "Escolher foto"}</b>
+                <span>{photo ? `${photo.ow} × ${photo.oh} px${printOk ? " · ótima para prints" : ""}` : "De frente, com boa luz e sem moldura. Quanto maior, melhor (serve também para os prints)."}</span>
+              </label>
+              <p className="err">{err.photo || ""}</p>
             </div>
-            <Field as="textarea" name="desc" rows={3} label="Sobre a obra" placeholder="O que ela investiga, como foi feita… (ajuda a curadoria e quem compra)" value={v.desc} onChange={on("desc")} />
-            <Field name="edition" label="Edição" placeholder="Obra única" value={v.edition} onChange={on("edition")} />
-            <p className="hint"><b>Frete grátis para quem compra:</b> o preço já inclui o envio. Você embala e despacha com rastreio (<a href="/guia-de-envio" target="_blank" style={{ textDecoration: "underline" }}>guia de embalagem</a>).</p>
-          </details>
+          </>}
+
+          {step === 1 && <>
+            <div className="nw-hello"><h3>Conte sobre a obra.</h3><p>O básico para a curadoria e para quem vai comprar.</p></div>
+            <Field name="title" label="Nome da obra" placeholder="Ex.: Campo de Anil III" value={v.title} onChange={on("title")} error={err.title} />
+            <div className={"field" + (err.medium ? " bad" : "")}><span className="lab">Técnica</span>
+              <div className="nw-chips" role="group" aria-label="Técnica">{TECNICAS.map(([t, c]) => (
+                <button key={t} type="button" aria-pressed={v.medium === t} onClick={() => setV({ ...v, medium: t, cat: c })}>{t}</button>))}</div>
+              <input id="i-medium" value={v.medium} onChange={on("medium")} placeholder="Ou escreva: ex. Óleo e folha de ouro sobre linho" />
+              <p className="err">{err.medium || ""}</p>
+            </div>
+            <div className="two">
+              <Field name="h" label="Altura (cm)" inputMode="decimal" placeholder="Ex.: 100" value={v.h} onChange={on("h")} error={err.h} />
+              <Field name="w" label="Largura (cm)" inputMode="decimal" placeholder="Ex.: 80" value={v.w} onChange={on("w")} error={err.w} />
+            </div>
+            <p className="hint" style={{ marginTop: -6 }}>Arte digital? Use o tamanho em que você imagina a obra impressa.</p>
+            <details className="nw-more" open={!!err.year}>
+              <summary className="lab">Mais detalhes (opcional)</summary>
+              <div className="two">
+                <Field name="year" label="Ano" inputMode="numeric" value={v.year} onChange={on("year")} error={err.year} />
+                <Field as="select" name="cat" label="Categoria" value={v.cat} onChange={on("cat")}>{Object.keys(CAT).map((k) => <option key={k} value={k}>{CAT[k]}</option>)}</Field>
+              </div>
+              <Field as="textarea" name="desc" rows={3} label="Sobre a obra" placeholder="O que ela investiga, como foi feita… (ajuda a curadoria e quem compra)" value={v.desc} onChange={on("desc")} />
+              <Field name="edition" label="Edição" placeholder="Obra única" value={v.edition} onChange={on("edition")} />
+            </details>
+          </>}
+
+          {step === 2 && <>
+            <div className="nw-hello"><h3>Como você quer vender?</h3><p>Dá para vender o original, prints, ou os dois. Prints são uma renda contínua: seguem à venda mesmo depois que o original for vendido.</p></div>
+            <div className="nw-sell" role="radiogroup" aria-label="O que você vende" id="f-sell">
+              <button type="button" role="radio" aria-checked={v.orig} onClick={() => setV({ ...v, orig: true })}>
+                <b>O original</b><span>A peça física, única. Você pode vender prints também.</span></button>
+              <button type="button" role="radio" aria-checked={!v.orig} onClick={() => setV({ ...v, orig: false })}>
+                <b>Só prints</b><span>Arte digital, ou o original fica com você. A foto vira o arquivo de impressão.</span></button>
+            </div>
+            {err.sell && <p className="err">{err.sell}</p>}
+
+            {v.orig && <Field name="price" label="Preço do original (com frete)" placeholder="R$ 0" inputMode="numeric" aside={price ? `Você recebe ${brl(price - Math.round((price * pct) / 100))}` : ""}
+              value={v.price} onChange={on("price")} onBlur={() => price && setV({ ...v, price: brl(price) })} error={err.price} />}
+            {v.orig && <p className="hint"><b>Frete grátis para quem compra:</b> o preço já inclui o envio. Você embala e despacha com rastreio (<a href="/guia-de-envio" target="_blank" style={{ textDecoration: "underline" }}>guia de embalagem</a>).</p>}
+
+            {!v.repro && v.orig && <label className="check nw-prints"><input type="checkbox" checked={v.prints} onChange={(e) => setV({ ...v, prints: e.target.checked })} />
+              <span><b>Também quero vender prints desta obra.</b> {printOk ? "Sua foto tem qualidade para impressão." : "A foto não serve para nenhum tamanho (pequena ou não é JPG/PNG). Pode seguir: depois da aprovação você envia um arquivo maior."}</span></label>}
+            {!v.repro && (v.prints || !v.orig) && catalog && <PrintSupport products={catalog.products} sizes={catalog.sizes} avail={catalog.avail} dims={photo ? { w: photo.ow, h: photo.oh } : null} />}
+            {!v.repro && (v.prints || !v.orig) && <label className="check nw-consent"><input type="checkbox" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} />
+              <span><b>Autorizo a PONCI a vender prints desta obra com os valores sugeridos.</b> Quando a curadoria aprovar, os prints entram à venda sozinhos. Você pode mudar valores, ajustar o enquadramento ou pausar quando quiser.</span></label>}
+          </>}
+
+          {step === 3 && <>
+            <div className="nw-hello"><h3>Tudo certo? Confira e envie.</h3><p>A curadoria responde em até 3 dias úteis. Só depois disso a obra aparece na galeria.</p></div>
+            <dl className="nw-review">
+              <dt>Obra</dt><dd>{v.title || "—"}<button type="button" className="linkbtn" onClick={() => go(1)}>editar</button></dd>
+              <dt>Técnica e tamanho</dt><dd>{v.medium || "—"} · {v.h || "?"} × {v.w || "?"} cm · {v.year}<button type="button" className="linkbtn" onClick={() => go(1)}>editar</button></dd>
+              <dt>Venda</dt><dd>{v.orig ? `Original por ${price ? brl(price) : "—"}${!v.repro && v.prints ? " + prints" : ""}` : "Só prints"}<button type="button" className="linkbtn" onClick={() => go(2)}>editar</button></dd>
+              {!v.repro && (v.prints || !v.orig) && <><dt>Prints</dt><dd>{printOk ? (v.consent ? "Entram à venda sozinhos na aprovação, com os valores sugeridos" : "Você confere os valores e autoriza depois da aprovação") : "Depois da aprovação, envie um arquivo maior"}<button type="button" className="linkbtn" onClick={() => go(2)}>editar</button></dd></>}
+              {v.orig && price > 0 && <><dt>Você recebe</dt><dd>{brl(price - Math.round((price * pct) / 100))} pelo original</dd></>}
+            </dl>
+          </>}
 
           <p className="form-status" role="alert">{status}</p>
-          <div className="form-actions"><button className="btn" type="submit" disabled={pending}>{pending ? "Enviando…" : <>Enviar para curadoria <Icon n="right" /></>}</button>
-            <p>A curadoria responde em até 3 dias úteis. Só depois disso a obra aparece na galeria.</p></div>
+          <div className="form-actions nw-nav">
+            {step > 0 && <button type="button" className="linkbtn" disabled={pending} onClick={() => go(step - 1)}><Icon n="left" /> Voltar</button>}
+            <button className="btn" type="submit" disabled={pending}>{pending ? (status || "Enviando…") : step < 3 ? <>Continuar <Icon n="right" /></> : <>Enviar para curadoria <Icon n="right" /></>}</button>
+          </div>
         </form>
       </div>
     </section>

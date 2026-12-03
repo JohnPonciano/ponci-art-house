@@ -44,7 +44,7 @@ export default async function ObraArtista({ params }: { params: Promise<{ slug: 
               : <Notice>A curadoria revisa documentação e imagem em até 3 dias úteis. Até lá, a obra não aparece para colecionadores.</Notice>}
             <EditWorkForm a={a} open={!!a.changes_requested_at} />
             {me.email.endsWith("@demo.ponci.art") && <ActButton action="approveWorkDemo" args={[a.id]} ok="Obra aprovada e publicada na vitrine.">Simular aprovação da curadoria <Icon n="check" /></ActButton>}
-            <ActButton action="withdrawWork" args={[a.id]} ok="Envio retirado." className="linkbtn" go="/artista/obras" confirm="Retirar o envio? A obra será apagada.">Retirar envio</ActButton>
+            <ActButton action="withdrawWork" args={[a.id]} ok="Obra excluída." className="btn ghost sm" go="/artista/obras" confirm="Excluir a obra? Ela é apagada de vez.">Excluir obra</ActButton>
           </div>}
           {a.status === "published" && (printOnly(a) ? <div className="d-buy"><span className="price">Só print<small>O original não está à venda</small></span></div> : <PriceForm workId={a.id} price={a.price} pct={pct} />)}
           {(a.status === "reserved" || a.status === "sold") && <div className="d-buy">
@@ -57,8 +57,8 @@ export default async function ObraArtista({ params }: { params: Promise<{ slug: 
               {a.hidden_at ? <><Notice>Oculta desde {dateBR(a.hidden_at)}: não aparece na galeria e não vende, nem original nem prints.</Notice>
                 <ActButton action="showWork" args={[a.id]} ok="A obra voltou para a galeria." className="btn sm">Mostrar na galeria <Icon n="right" /></ActButton></>
                 : <ActButton action="hideWork" args={[a.id]} ok="Obra oculta. Ela some da galeria até você mostrar de novo." className="btn ghost sm" confirm="Ocultar? A obra sai da galeria e para de vender (original e prints) até você mostrar de novo.">Ocultar da galeria</ActButton>}
-              <ActButton action="removeWork" args={[a.id]} ok="Obra removida." className="linkbtn" go="/artista/obras"
-                confirm="Remover a obra? Sem vendas, ela é apagada de vez. Se já teve venda, sai da galeria e fica guardada só no histórico.">Remover obra</ActButton>
+              <ActButton action="removeWork" args={[a.id]} ok="Obra excluída." className="btn ghost sm" go="/artista/obras"
+                confirm="Excluir a obra? Sem vendas, ela é apagada de vez, com os prints. Se já teve venda, sai da galeria e fica guardada só no histórico.">Excluir obra</ActButton>
             </>}
           </div>}
         </div>

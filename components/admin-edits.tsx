@@ -8,14 +8,14 @@ import { adminDecideWorkEdit } from "@/app/actions";
 import { dateBR } from "@/lib/format";
 
 const img = (p: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/works/${p.replace(/\.jpg$/, "-t.jpg")}`;
-const LABEL: [string, string][] = [["title", "Título"], ["year", "Ano"], ["medium", "Técnica"], ["h", "Altura (cm)"], ["w", "Largura (cm)"], ["edition", "Edição"], ["description", "Descrição"], ["image_path", "Foto"]];
+const LABEL: [string, string][] = [["title", "Título"], ["year", "Ano"], ["medium", "Técnica"], ["h", "Altura (cm)"], ["w", "Largura (cm)"], ["edition", "Edição"], ["description", "Descrição"], ["image_path", "Foto"], ["original_for_sale", "O que vende"], ["price", "Preço do original"]];
 
 /** Um pedido de edição de obra publicada: antes → depois, aprovar ou recusar com motivo. */
 export function WorkEditRow({ e }: { e: any }) {
   const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
   const [no, setNo] = useState(false); const [reason, setReason] = useState("");
   const w = e.work || {}; const c = e.changes || {};
-  const show = (k: string, v: any) => k === "description" ? (Array.isArray(v) ? v : []).join("\n\n") : k === "edition" ? (v || "Obra única") : String(v ?? "");
+  const show = (k: string, v: any) => k === "original_for_sale" ? (v === false ? "Só prints" : "Original") : k === "price" ? `R$ ${Number(v || 0).toLocaleString("pt-BR")}` : k === "description" ? (Array.isArray(v) ? v : []).join("\n\n") : k === "edition" ? (v || "Obra única") : String(v ?? "");
   const decide = (ok: boolean) => start(async () => { const r = await adminDecideWorkEdit(e.id, ok, reason); toast(r.ok ? (ok ? "Edição aprovada: a obra já mudou." : "Edição recusada. A artista vê o motivo.") : r.error!); if (r.ok) router.refresh(); });
   return (
     <li className="ig-item" style={{ display: "block" }}>

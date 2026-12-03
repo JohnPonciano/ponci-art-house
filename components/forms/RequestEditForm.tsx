@@ -6,10 +6,10 @@ import { Field } from "./Field";
 import { Icon } from "../Icon";
 import { useToast } from "../Toast";
 import { requestWorkEdit, cancelWorkEdit } from "@/app/actions";
-import { dateBR } from "@/lib/format";
+import { brl, dateBR, parseMoney } from "@/lib/format";
 import type { Work, WorkEdit } from "@/lib/data";
 
-const LABEL: Record<string, string> = { title: "Título", year: "Ano", medium: "Técnica", h: "Altura", w: "Largura", edition: "Edição", description: "Descrição", image_path: "Foto" };
+const LABEL: Record<string, string> = { title: "Título", year: "Ano", medium: "Técnica", h: "Altura", w: "Largura", edition: "Edição", description: "Descrição", image_path: "Foto", price: "Preço do original", original_for_sale: "O que vende" };
 
 /* foto como no cadastro: versão de 1600 px para a vitrine e miniatura de 560 px */
 async function resize(f: File) {
@@ -27,7 +27,9 @@ async function resize(f: File) {
 export function RequestEditForm({ a, last, userId }: { a: Work; last: WorkEdit | null; userId: string }) {
   const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
   const [open, setOpen] = useState(false); const [err, setErr] = useState("");
-  const [v, setV] = useState({ title: a.title, year: String(a.year), medium: a.medium, h: String(a.h), w: String(a.w), edition: a.edition || "", desc: (a.description || []).join("\n\n"), note: "" });
+  const [v, setV] = useState({ title: a.title, year: String(a.year), medium: a.medium, h: String(a.h), w: String(a.w), edition: a.edition || "", desc: (a.description || []).join("\n\n"), note: "",
+    orig: a.original_for_sale !== false, price: a.original_for_sale !== false && a.price ? brl(a.price) : "" });
+  const canSell = a.status === "published";
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const on = (k: keyof typeof v) => (e: any) => setV({ ...v, [k]: e.target.value });
   const pend = last?.status === "pending" ? last : null;
@@ -57,7 +59,9 @@ export function RequestEditForm({ a, last, userId }: { a: Work; last: WorkEdit |
           img = { image_path: path, img_w: r.main.w, img_h: r.main.h };
         } catch { setErr("Não consegui abrir essa imagem. Tente uma foto em JPG ou PNG."); return; }
       }
-      const r = await requestWorkEdit(a.id, { title: v.title, year: +v.year, medium: v.medium, h: +v.h.replace(",", "."), w: +v.w.replace(",", "."), edition: v.edition, description: v.desc, ...img }, v.note);
+      const sale = canSell ? { original_for_sale: v.orig, ...(v.orig ? { price: parseMoney(v.price) } : {}) } : {};
+      if (canSell && v.orig && !(parseMoney(v.price) >= 1)) { setErr("Informe o preço do original."); return; }
+      const r = await requestWorkEdit(a.id, { title: v.title, year: +v.year, medium: v.medium, h: +v.h.replace(",", "."), w: +v.w.replace(",", "."), edition: v.edition, description: v.desc, ...sale, ...img }, v.note);
       if (!r.ok) { setErr(r.error!); return; }
       toast("Pedido de edição enviado. A curadoria responde em até 3 dias úteis."); setOpen(false); router.refresh();
     });
@@ -75,6 +79,12 @@ export function RequestEditForm({ a, last, userId }: { a: Work; last: WorkEdit |
         <Field name="w" label="Largura (cm)" inputMode="decimal" value={v.w} onChange={on("w")} />
         <Field name="edition" label="Edição" placeholder="Obra única" value={v.edition} onChange={on("edition")} />
       </div>
+      {canSell && <div className="field"><span className="lab">O que você vende</span>
+        <div className="nw-chips" role="group" aria-label="O que você vende">
+          <button type="button" aria-pressed={v.orig} onClick={() => setV({ ...v, orig: true })}>O original (e prints, se tiver)</button>
+          <button type="button" aria-pressed={!v.orig} onClick={() => setV({ ...v, orig: false })}>Só prints</button></div></div>}
+      {canSell && v.orig && <Field name="price" label="Preço do original (com frete)" placeholder="R$ 0" inputMode="numeric" value={v.price} onChange={on("price")}
+        onBlur={() => { const n = parseMoney(v.price); if (n) setV({ ...v, price: brl(n) }); }} />}
       <Field as="textarea" name="desc" rows={5} label="Descrição" value={v.desc} onChange={on("desc")} />
       <div className="field"><span className="lab">Foto (opcional)</span>
         <label className="btn ghost sm" style={{ alignSelf: "flex-start" }}><Icon n="upload" /> {photo ? "Trocar a foto nova" : "Enviar foto nova"}

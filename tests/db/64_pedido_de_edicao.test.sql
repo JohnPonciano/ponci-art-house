@@ -79,3 +79,24 @@ select pg_temp.espera_erro(format($$select public.set_work_hidden(%L, false)$$, 
 select pg_temp.espera_erro($$select public.set_work_hidden('00000000-0000-0000-0000-0000000a0e02', true)$$, 'curadoria', 'obra em curadoria não tem o que ocultar');
 reset role;
 select pg_temp.confere((select archived_at is not null and hidden_at is not null from public.works where id = current_setting('t.sold')::uuid), 'arquivada fica oculta e guardada');
+
+-- ===== edição muda o que vende e o preço =====
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select pg_temp.espera_erro($$select public.request_work_edit('00000000-0000-0000-0000-0000000a0e03','{"original_for_sale":true,"price":0}')$$, 'preço do original', 'vender original exige preço');
+select set_config('t.e4', public.request_work_edit('00000000-0000-0000-0000-0000000a0e03','{"original_for_sale":false}')::text, false);
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1','admin@ponci.art','aal2');
+set role authenticated;
+select public.admin_decide_work_edit(current_setting('t.e4')::uuid, true);
+reset role;
+select pg_temp.confere((select not original_for_sale from public.works where id = '00000000-0000-0000-0000-0000000a0e03'), 'aprovado: vira só print');
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select set_config('t.e5', public.request_work_edit('00000000-0000-0000-0000-0000000a0e03','{"original_for_sale":true,"price":60}')::text, false);
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1','admin@ponci.art','aal2');
+set role authenticated;
+select public.admin_decide_work_edit(current_setting('t.e5')::uuid, true);
+reset role;
+select pg_temp.confere((select original_for_sale and price = 60 from public.works where id = '00000000-0000-0000-0000-0000000a0e03'), 'aprovado: volta a vender o original por R$ 60');

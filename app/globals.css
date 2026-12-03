@@ -2428,3 +2428,13 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 .cd-yn{display:flex;gap:4px;flex:none}
 .cd-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .cd-acts .curate-box{width:100%}
+/* Shopee (CRM) */
+.sp-item{display:grid;grid-template-columns:72px 1fr;gap:16px;align-items:start}
+.sp-thumb{width:72px;height:72px;object-fit:cover;background:var(--field);display:block}
+.sp-main{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sp-box{display:flex;flex-direction:column;gap:8px}
+.sp-note{max-width:520px}
+.sp-pv{border:var(--b);padding:14px;display:flex;flex-direction:column;gap:8px;overflow-x:auto}
+.sp-desc{white-space:pre-line;font-size:14px}
+.sp-t td,.sp-t th{white-space:nowrap}
+.sp-steps{margin:12px 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:15px}

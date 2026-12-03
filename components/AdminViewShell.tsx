@@ -16,7 +16,7 @@ export async function adminNav(com: string) {
     { href: "/admin/membros", label: "Membros", badge: c.pend || undefined },
     { href: "/admin/curadoria", label: "Curadoria", badge: c.review || undefined },
     { href: "/admin/pagamentos", label: "Pedidos", badge: sales + prints || undefined },
-    { href: "/admin/instagram", label: "Instagram" },
+    { href: "/admin/instagram", label: "Instagram" }, { href: "/admin/shopee", label: "Shopee" },
     { href: "/admin/diario", label: "Moderação" },
   ];
   const view = [{ href: "/colecionador", label: "Acervo" }, { href: com, label: "Comunidade" }];

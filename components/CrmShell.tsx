@@ -21,6 +21,7 @@ export async function CrmShell({ children, email, com }: { children: ReactNode; 
       { href: "/admin/convites", label: "Convites", icon: "share" },
       { href: "/admin/diario", label: "Moderação", icon: "shield" },
       { href: "/admin/instagram", label: "Instagram", icon: "grid" },
+      { href: "/admin/shopee", label: "Shopee", icon: "bag" },
     ] },
     { label: "Configuração", items: [
       { href: "/admin/prints", label: "Catálogo de prints", icon: "list" },

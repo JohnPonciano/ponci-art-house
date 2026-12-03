@@ -1,0 +1,25 @@
+-- Shopee: admin escolhe a obra, prévia com variações e margem; obra oculta pausa sozinha.
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select pg_temp.espera_erro($$select public.admin_shopee_set('00000000-0000-0000-0000-0000000a0d01', true, '')$$, '', 'artista não liga a Shopee');
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1','admin@ponci.art','aal2');
+set role authenticated;
+select set_config('t.pv', public.shopee_listing_preview('00000000-0000-0000-0000-0000000a0d01')::text, false);
+select pg_temp.confere((current_setting('t.pv')::jsonb->>'ready')::boolean, 'obra com quadro à venda está pronta');
+select pg_temp.confere((select bool_and(m->>'finish' not ilike '%fine%') and count(*) > 0 from jsonb_array_elements(current_setting('t.pv')::jsonb->'models') m), 'só quadros entram nas variações');
+select pg_temp.confere((select bool_and((m->>'ponci_cents')::int = 0 + (m->>'ponci_cents')::int) and bool_or(m->>'finish' like '%preta%') from jsonb_array_elements(current_setting('t.pv')::jsonb->'models') m), 'cor da moldura vira variação');
+select pg_temp.confere((select bool_and((m->>'shopee_fee_cents')::int = round((m->>'price_cents')::int * 0.20) + 400) from jsonb_array_elements(current_setting('t.pv')::jsonb->'models') m), 'taxa da Shopee: 20% + R$ 4');
+select pg_temp.confere(length(current_setting('t.pv')::jsonb->>'title') <= 120, 'título cabe na Shopee');
+select pg_temp.confere(public.admin_shopee_set('00000000-0000-0000-0000-0000000a0d01', true, 'combinado com a artista') = 'queued', 'admin liga a obra');
+select public.admin_shopee_settings(60, 5000);
+select pg_temp.espera_erro($$select public.admin_shopee_set('00000000-0000-0000-0000-0000000a0d01', true, '')$$, 'prejuízo', 'taxa alta demais: não liga com prejuízo');
+select public.admin_shopee_settings(20, 400);
+reset role;
+update public.works set hidden_at = now() where id = '00000000-0000-0000-0000-0000000a0d01';
+select pg_temp.confere((select status = 'removed' from public.shopee_listings where work_id = '00000000-0000-0000-0000-0000000a0d01'), 'obra oculta sai da Shopee sozinha');
+update public.works set hidden_at = null where id = '00000000-0000-0000-0000-0000000a0d01';
+select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
+set role authenticated;
+select pg_temp.confere((select count(*) = 0 from public.shopee_listings), 'colecionador não vê a lista da Shopee');
+reset role;

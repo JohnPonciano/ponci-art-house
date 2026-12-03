@@ -1,7 +1,7 @@
 // Gera os reels (MP4 1080x1920, 30 fps). Uso: node scripts/reels.js <pasta com kit-fonts/ e kit-img/> media-kit/reels
 const {chromium}=require('playwright');const fs=require('fs');const {execFileSync}=require('child_process');
 const SP=process.argv[2], OUT=process.argv[3], F=SP+'/kit-fonts', I=SP+'/kit-img', FPS=30;
-const img=n=>'file://'+I+'/'+n+'.jpg';
+const img=require('./photo-pool')(I);
 const css=`
 @font-face{font-family:Wide;src:url(file://${F}/wide900.ttf)}@font-face{font-family:Cond;src:url(file://${F}/cond800.ttf)}
 @font-face{font-family:Grot;src:url(file://${F}/reg400.ttf)}

@@ -1,7 +1,7 @@
 // Gera o kit de mídia do Instagram (PNG). Uso: node scripts/media-kit.js <pasta com kit-fonts/ e kit-img/> media-kit
 const {chromium}=require('playwright');const fs=require('fs');
 const SP=process.argv[2], OUT=process.argv[3], F=SP+'/kit-fonts', I=SP+'/kit-img';
-const img=n=>'file://'+I+'/'+n+'.jpg';
+const pickImg=require('./photo-pool')(I);const img=n=>`@@IMG:${n}@@`;
 const css=`
 @font-face{font-family:Wide;src:url(file://${F}/wide900.ttf)}@font-face{font-family:Cond;src:url(file://${F}/cond800.ttf)}
 @font-face{font-family:Grot;src:url(file://${F}/reg400.ttf);font-weight:400}@font-face{font-family:Grot;src:url(file://${F}/semi600.ttf);font-weight:600}
@@ -139,6 +139,6 @@ carousel('carrossel-03-coisas-que-so-quem-pinta-entende',[
  quote('ocre','Qual faltou?','Conta aqui embaixo e marca aquele artista que vive isso todo dia.'),
 ]);
 (async()=>{fs.mkdirSync(SP+'/kit-html',{recursive:true});const b=await chromium.launch({args:['--allow-file-access-from-files']});
- for(const pc of pieces){const p=await b.newPage({viewport:{width:pc.w,height:pc.h}});const tmp=SP+'/kit-html/'+pc.name.replace(/\//g,'_')+'.html';fs.mkdirSync(require('path').dirname(`${OUT}/${pc.name}.png`),{recursive:true});fs.writeFileSync(tmp,pc.html);await p.goto('file://'+tmp,{waitUntil:'load'});await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);
+ for(const pc of pieces){if(process.argv[4]&&!process.argv[4].split(',').some(x=>pc.name.includes(x)))continue;pc.html=pc.html.replace(/@@IMG:([a-z0-9-]+)@@/g,(_,n)=>pickImg(n));const p=await b.newPage({viewport:{width:pc.w,height:pc.h}});const tmp=SP+'/kit-html/'+pc.name.replace(/\//g,'_')+'.html';fs.mkdirSync(require('path').dirname(`${OUT}/${pc.name}.png`),{recursive:true});fs.writeFileSync(tmp,pc.html);await p.goto('file://'+tmp,{waitUntil:'load'});await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);
   await p.screenshot({path:`${OUT}/${pc.name}.png`});await p.close();console.log('ok',pc.name);}
  await b.close();})();

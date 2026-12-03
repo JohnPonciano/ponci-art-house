@@ -51,3 +51,25 @@ export async function inbox(): Promise<InboxItem[]> {
   for (const a of ((ar.data as any[]) || []).filter((x) => !x.status || x.status === "pending")) out.push({ key: "ar" + a.id, level: 3, kind: "Entrada", title: `${a.name} quer entrar (${a.role === "artist" ? "artista" : "colecionador"})`, detail: "Pedido de convite.", at: a.created_at, href: "/admin/pedidos", action: "Ver" });
   return out.sort((a, b) => a.level - b.level || (a.at || "").localeCompare(b.at || ""));
 }
+
+/** Números do negócio para o topo do CRM. */
+export async function kpis() {
+  const sb = await createClient();
+  const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+  const [ck, po, od, mr] = await Promise.all([
+    sb.from("checkouts").select("total_cents,status,paid_at,created_at").gte("created_at", new Date(start.getTime() - 31 * 864e5).toISOString()),
+    sb.from("print_orders").select("status,price_cents,artist_fee_cents,payout_at,paid_at,supplier_order_id"),
+    sb.from("orders").select("stage,amount,payout_at,cancelled_at,commission_pct"),
+    sb.from("member_requests").select("id", { count: "exact", head: true }).in("status", ["aberta", "em_andamento"]),
+  ]);
+  const cks = (ck.data as any[]) || [], pos = ((po.data as any[]) || []).filter((p) => !String(p.supplier_order_id || "").startsWith("TESTE-")), ods = ((od.data as any[]) || []).filter((o) => !o.cancelled_at);
+  const month = cks.filter((c) => c.status === "paid" && c.paid_at && new Date(c.paid_at) >= start);
+  return {
+    salesMonth: month.reduce((s, c) => s + Number(c.total_cents || 0), 0), ordersMonth: month.length,
+    awaiting: cks.filter((c) => c.status === "awaiting_payment").length,
+    inProgress: pos.filter((p) => ["in_production", "shipped"].includes(p.status)).length + ods.filter((o) => o.stage === 1 || o.stage === 2).length,
+    payoutDue: pos.filter((p) => p.status === "delivered" && !p.payout_at).reduce((s, p) => s + Number(p.artist_fee_cents || 0), 0)
+      + ods.filter((o) => o.stage === 3 && !o.payout_at).reduce((s, o) => s + Math.round(Number(o.amount || 0) * 100 * (1 - Number(o.commission_pct ?? 15) / 100)), 0),
+    tickets: mr.count || 0,
+  };
+}

@@ -90,14 +90,14 @@ serie('glossario',[
 ]);
 add('qual-vai-pra-parede-1',1080,1350,'paper',`<div style="position:absolute;inset:0;background:var(--wall)"></div>
  <div style="position:absolute;left:84px;right:84px;top:150px;text-align:center"><p class="cond" style="font-size:104px">Qual vai pra sua parede?</p></div>
- <div style="position:absolute;left:0;right:0;top:420px;display:flex;justify-content:center;gap:90px">${frame('u-abs-azul','1')}${frame('u-abs-rosa','2')}</div>
+ <div style="position:absolute;left:0;right:0;top:420px;display:flex;justify-content:center;gap:90px">${frame('n-abs-1','1')}${frame('n-abs-2','2')}</div>
  <p style="position:absolute;left:0;right:0;bottom:96px;text-align:center;font:400 34px/1.4 Grot;color:#55524D">Responde nos comentários: 1 ou 2?</p>
  ${sig('var(--ink)')}${handle('var(--ink)')}`);
 serie('escolher-obra',[
- cover('u-galeria','center 45%','Como escolher a obra certa pra sua parede','4 dicas de galeria'),
+ cover('n-galeria-vista','center 40%','Como escolher a obra certa pra sua parede','4 dicas de galeria'),
  tip('paper','01','Mede antes','Em cima do sofá ou da cama, a obra fica bonita com uns 2/3 da largura do móvel.'),
  tip('dark','02','Na altura do olho','O centro da obra a uns 1,50 m do chão. É a altura que as galerias usam.'),
- tip('paper','03','Olha a luz','Pintura escura pede parede bem iluminada. Papel e aquarela pedem luz suave.','u-visita','center 40%'),
+ tip('paper','03','Olha a luz','Pintura escura pede parede bem iluminada. Papel e aquarela pedem luz suave.','n-luz','center 50%'),
  tip('dark','04','Escolhe com o coração','Combinar com a almofada é o de menos. A obra tem que te fazer parar.'),
  quote('ocre','Salva pra quando for escolher a sua.','E manda pra quem tá montando a casa nova. 🏠'),
 ]);
@@ -116,15 +116,15 @@ serie('por-tras-da-curadoria',[
  quote('ocre','Não é sobre currículo.','Tem artista começando agora na rede. O que conta é o trabalho.'),
 ]);
 serie('preco-da-arte',[
- cover('u-artista','center 30%','Como dar preço pra sua arte','sem chutar'),
+ cover('n-artista-obra','center 30%','Como dar preço pra sua arte','sem chutar'),
  tip('paper','01','Soma o custo','Tela, tinta, moldura, embalagem: tudo entra na conta.'),
  tip('dark','02','Conta as horas','Seu tempo vale. Define um valor por hora e seja honesto com ele.'),
- tip('paper','03','Olha o mercado','Quanto custam obras parecidas, de artistas no mesmo momento da carreira?','u-textura','center 40%'),
+ tip('paper','03','Olha o mercado','Quanto custam obras parecidas, de artistas no mesmo momento da carreira?','n-olhar-obra','center 40%'),
  tip('dark','04','Seja consistente','Mesmo tamanho e mesma técnica, preço parecido. Em todo lugar onde você vende.'),
  quote('ocre','Barato demais também afasta.','Quem coleciona desconfia de obra boa a preço de banana. Valoriza o teu trabalho.'),
 ]);
 serie('arte-de-presente',[
- cover('u-abs-azul','center','Arte de presente','o presente que não vai pro fundo do armário'),
+ cover('n-presente','center 40%','Arte de presente','o presente que não vai pro fundo do armário'),
  list('paper','Pra acertar',[['Pensa na pessoa','Não na parede. O que ela gosta, o que ela vive?'],['Começa pequeno','Desenho, gravura, obra em papel: cabe no bolso e em qualquer canto.'],['Leva o certificado','Procedência também é presente.']]),
  quote('dark','Conta a história no cartão.','Quem fez, como fez, por que você escolheu. Vira parte do presente.'),
  {cls:'ocre',body:`<div style="position:absolute;left:84px;right:84px;top:0;bottom:200px;display:flex;flex-direction:column;justify-content:center">

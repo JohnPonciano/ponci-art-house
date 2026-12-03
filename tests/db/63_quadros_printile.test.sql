@@ -48,7 +48,7 @@ select pg_temp.confere((select label like '%moldura preta%' and available from p
 select public.cart_add('print','00000000-0000-0000-0000-0000000a0d01','00000000-0000-0000-0000-0000000000e2','00000000-0000-0000-0000-0000000000e3','Branca');
 select pg_temp.confere((select count(*) = 2 from public.cart_items), 'mesma obra e tamanho em duas cores são dois itens');
 delete from public.cart_items where frame_color = 'Branca';
-select set_config('t.ck', (public.checkout_create(null, null, null))->>'id', false);
+select set_config('t.ck', (public.checkout_create(null, null, null, pg_temp.frete(3100, 'ship_qt_abc'), 'eco'))->>'id', false);
 reset role;
 select set_config('t.po', (select id::text from public.print_orders where checkout_id = current_setting('t.ck')::uuid), false);
 select pg_temp.confere((select frame_color = 'Preta' and orientation = 'v' and master_path like '%q1.png' and supplier_api = 'printile' and not signed
@@ -69,7 +69,7 @@ select set_config('t.rq', (select supplier_req_id::text from public.print_orders
 select pg_temp.confere((select r.url like '%/api/public/v1/orders' and r.headers->>'Idempotency-Key' = po.ref and r.headers->>'Authorization' = 'Bearer prtl_live_chaveteste123'
     and r.body->'items'->0->>'variant_id' = 'var-v-preta' and r.body->>'external_id' = po.ref
     and r.body->'items'->0->>'art_url' like '%/functions/v1/print-file?o=' || po.id || '&t=' || po.file_token and length(po.file_token) = 48
-    and r.body->'shipping'->>'mode' = 'printile' and r.body->'shipping_address' ? 'cep'
+    and r.body->'shipping'->>'mode' = 'printile' and r.body->'shipping'->>'quote_id' = 'ship_qt_abc' and r.body->'shipping_address' ? 'cep'
   from net.reqs r, public.print_orders po where r.id = current_setting('t.rq')::bigint and po.id = current_setting('t.po')::uuid), 'ordem enviada com a variação certa, arquivo com token e chave de idempotência');
 insert into net._http_response(id, status_code, content) values (current_setting('t.rq')::bigint, 201, '{"data":{"id":"prt-uuid-1","number":"PRT-AB12CD","status":"synced"},"warnings":[]}');
 select public._printile_collect();
@@ -133,7 +133,7 @@ select pg_temp.confere((select crop is not null and not (crop ? 'path') and (cro
 select pg_temp.confere((select crop is null from public.work_print_options('00000000-0000-0000-0000-0000000a0d01') where size_id = '00000000-0000-0000-0000-0000000000e3'), 'no formato da obra, sem recorte');
 delete from public.cart_items;
 select public.cart_add('print','00000000-0000-0000-0000-0000000a0d01','00000000-0000-0000-0000-0000000000e2','00000000-0000-0000-0000-0000000000e4','Branca');
-select set_config('t.ck2', (public.checkout_create(null, null, null))->>'id', false);
+select set_config('t.ck2', (public.checkout_create(null, null, null, pg_temp.frete(), 'fast'))->>'id', false);
 reset role;
 select pg_temp.confere((select master_path like '%c34.jpg' and orientation = 'v' from public.print_orders where checkout_id = current_setting('t.ck2')::uuid), 'pedido do 30 × 40 usa o arquivo recortado');
 

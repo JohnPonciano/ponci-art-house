@@ -11,15 +11,15 @@ set session_replication_role = origin;
 -- ===== conta pura =====
 select pg_temp.confere((select (j->>'final')::int = 19153 and (j->>'fixed')::int = 5300 and (j->>'payment_fee')::int = 958 and (j->>'tax')::int = 1149
     and (j->>'commission')::int = 5746 and (j->>'fixed')::int + (j->>'artist_fee')::int + (j->>'payment_fee')::int + (j->>'tax')::int + (j->>'commission')::int = (j->>'final')::int
-  from (select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),4000,500,800,0,1500,current_date,null,null,'',now(),null)::public.print_costs,
+  from (select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),4000,500,800,0,1500,current_date,null,null,'',now(),null,0)::public.print_costs,
     false, 6000, row(1,15,30,5,6,'',now(),null)::public.commerce_settings) j) x), 'fórmula: (fixos + artista) / (1 − 41%), parcelas somam o preço');
 select pg_temp.confere((select (j->>'signed_extra')::int = 1500 and (j->>'fixed')::int = 6800
-  from (select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),4000,500,800,0,1500,current_date,null,null,'',now(),null)::public.print_costs,
+  from (select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),4000,500,800,0,1500,current_date,null,null,'',now(),null,0)::public.print_costs,
     true, 6000, row(1,15,30,5,6,'',now(),null)::public.commerce_settings) j) x), 'custo de assinatura só entra quando assinado');
 select pg_temp.confere((select (j->>'commission')::int >= round((j->>'final')::int * 0.30) - 1
-  from (select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),3333,0,0,0,0,current_date,null,null,'',now(),null)::public.print_costs,
+  from (select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),3333,0,0,0,0,current_date,null,null,'',now(),null,0)::public.print_costs,
     false, 7777, row(1,15,30,5,6,'',now(),null)::public.commerce_settings) j) x), 'arredondamento fica com a comissão, sem perder centavo');
-select pg_temp.espera_erro($$select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),1,0,0,0,0,current_date,null,null,'',now(),null)::public.print_costs,
+select pg_temp.espera_erro($$select public._print_price(row(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),1,0,0,0,0,current_date,null,null,'',now(),null,0)::public.print_costs,
     false, 6000, row(1,15,null,5,6,'',now(),null)::public.commerce_settings)$$, 'regras de print', 'sem comissão de print definida, não calcula');
 
 -- ===== catálogo: só admin =====

@@ -142,3 +142,19 @@ export async function adminFineartStep(id: string, step: "sent" | "printing" | "
 }
 /** Pedido de conta de teste (quadro simulado): avança produção → despachado → entregue. */
 export const adminTestAdvancePrint = async (id: string) => rpc("admin_test_advance_print", { p_order: id });
+
+/* Melhor Envio (frete do fine art): token no cofre e CEP de saída da gráfica */
+export async function adminMelhorEnvioConnect(token: string): Promise<Result<{ sandbox: boolean }>> {
+  const t = token.trim();
+  if (t.length < 40 || /\s/.test(t)) return { ok: false, error: "Cole o token inteiro do Melhor Envio, sem espaços." };
+  for (const [base, sandbox] of [["https://melhorenvio.com.br", false], ["https://sandbox.melhorenvio.com.br", true]] as const) {
+    try {
+      const r = await fetch(`${base}/api/v2/me`, { headers: { Accept: "application/json", Authorization: `Bearer ${t}`, "User-Agent": "PONCI (ponci.art)" }, cache: "no-store" });
+      if (!r.ok) continue;
+      const s = await rpc("admin_me_set_token", { p_token: t, p_sandbox: sandbox, p_label: sandbox ? "Melhor Envio · sandbox" : "Melhor Envio" });
+      return s.ok ? { ok: true, data: { sandbox } } : s;
+    } catch { /* tenta o próximo */ }
+  }
+  return { ok: false, error: "O Melhor Envio não aceitou este token. Gere outro com a permissão de calcular frete (shipping-calculate)." };
+}
+export const adminShipSettings = async (cep: string) => rpc("admin_ship_settings", { p_weprint_cep: cep });

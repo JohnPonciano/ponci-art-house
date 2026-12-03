@@ -3,7 +3,7 @@ import { PageHead, Empty } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { adminPrintData } from "@/lib/prints";
 import { brlCents, cm, dateBR } from "@/lib/format";
-import { CostForm, CostEnd, EditToggle, NewToggle, OfferModeration, PrintileConnect } from "@/components/admin-prints";
+import { CostForm, CostEnd, EditToggle, NewToggle, OfferModeration, PrintileConnect, MelhorEnvioConnect } from "@/components/admin-prints";
 
 export const metadata = { title: "Catálogo de prints" };
 const ST: Record<string, [string, string]> = { draft: ["Rascunho", "t-open"], active: ["À venda", "t-pub"], paused: ["Pausado", "t-closed"] };
@@ -31,6 +31,13 @@ export default async function Prints() {
           Para receber os avisos na hora, cadastre no painel da Printile o webhook <code>https://ponci.art/api/printile/webhook</code> (sem ele, o site confere a cada 2 h).</p>
         <PrintileConnect connected={!!pt.api_connected_at} label={pt.api_label} />
       </section>) : null; })()}
+
+      <section className="pa-sec" aria-labelledby="pa-me">
+        <div className="ig-head"><h2 className="lab" id="pa-me">Frete do fine art · Melhor Envio</h2></div>
+        <p className="hint" style={{ margin: "0 0 12px" }}>Quadros usam o frete da própria Printile. Para fine art, a sacola cota no Melhor Envio saindo do CEP da gráfica (print em tubo).
+          Sem token ou sem CEP, o comprador vê um valor estimado por tamanho.</p>
+        <MelhorEnvioConnect connected={!!d.ship?.me_connected_at} label={d.ship?.me_label} cep={d.ship?.weprint_cep ?? null} />
+      </section>
 
       <section className="pa-sec" aria-labelledby="pa-of">
         <div className="ig-head"><h2 className="lab" id="pa-of">Ofertas dos artistas</h2></div>

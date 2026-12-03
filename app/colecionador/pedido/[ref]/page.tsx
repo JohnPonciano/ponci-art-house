@@ -39,7 +39,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
             <div className="ck-info"><span className={"tag " + (i.kind === "original" ? "t-orig" : "t-print")}>{i.kind === "original" ? "Original" : "Print"}</span><b>{i.title}</b><span className="ck-label">{i.label} · {i.ref}</span></div>
             <b className="ck-price">{brlCents(i.price_cents)}</b>
           </li>))}</ul>
-        <dl className="od-total"><dt>Frete</dt><dd className="ok-c">Grátis</dd><dt>Total</dt><dd>{brlCents(c.total_cents)}</dd></dl>
+        <dl className="od-total"><dt>Frete{c.shipping?.label ? ` · ${c.shipping.label}` : ""}</dt>{(c.shipping_cents || 0) > 0 ? <dd>{brlCents(c.shipping_cents!)}</dd> : <dd className="ok-c">Grátis</dd>}<dt>Total</dt><dd>{brlCents(c.total_cents)}</dd></dl>
       </section>
       <p style={{ margin: "24px 0 clamp(72px,10vw,140px)" }}><Link className="btn ghost" href="/colecionador/aquisicoes">Ver meus pedidos <Icon n="right" /></Link></p>
     </div>

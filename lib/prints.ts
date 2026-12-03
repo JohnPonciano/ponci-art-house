@@ -59,13 +59,14 @@ export type AdminPrintOffer = PrintOffer & { work: { title: string; slug: string
 
 export async function adminPrintData() {
   const sb = await createClient();
-  const [su, pr, si, co, of, st] = await Promise.all([
+  const [su, pr, si, co, of, st, sh] = await Promise.all([
     sb.from("print_suppliers").select("*").order("name"),
     sb.from("print_products").select("*").order("name"),
     sb.from("print_sizes").select("*").order("w_cm"),
     sb.from("print_costs").select("*").is("ended_at", null).order("created_at", { ascending: false }),
     sb.from("print_offers").select("*,work:works(title,slug,status),artist:profiles!print_offers_artist_id_fkey(display_name,member_code)").order("updated_at", { ascending: false }).limit(200),
     sb.rpc("commerce_current"),
+    sb.from("ship_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
   const one = (x: any) => (Array.isArray(x) ? x[0] : x) ?? null;
   const s: any = st.data;
@@ -76,6 +77,7 @@ export async function adminPrintData() {
     products: (pr.data as PrintProduct[]) || [],
     sizes: ((si.data as PrintSize[]) || []).map((z) => ({ ...z, w_cm: Number(z.w_cm), h_cm: Number(z.h_cm) })),
     costs: (co.data as PrintCost[]) || [],
+    ship: (sh.data as { weprint_cep: string | null; me_connected_at: string | null; me_label: string | null } | null) ?? null,
     offers: ((of.data as any[]) || []).map((o) => ({ ...o, work: one(o.work), artist: one(o.artist) })) as AdminPrintOffer[],
   };
 }

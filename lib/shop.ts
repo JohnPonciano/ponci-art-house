@@ -6,7 +6,7 @@ export type CartItem = { id: string; kind: "original" | "print"; work_id: string
   img_w: number | null; img_h: number | null; label: string; price_cents: number; available: boolean; note: string | null };
 export type CheckoutStatus = "awaiting_payment" | "paid" | "expired" | "cancelled" | "problem";
 export type Checkout = { id: string; ref: string; total_cents: number; status: CheckoutStatus; pay_until: string; created_at: string; paid_at: string | null;
-  mp_init_point: string | null; mp_error: string | null; items: { kind: "original" | "print"; ref: string; title: string; label: string; price_cents: number; image: string | null }[] };
+  mp_init_point: string | null; mp_error: string | null; shipping_cents?: number; shipping?: { label?: string; days?: number } | null; items: { kind: "original" | "print"; ref: string; title: string; label: string; price_cents: number; image: string | null }[] };
 
 export async function cartView(): Promise<CartItem[]> {
   const sb = await createClient();

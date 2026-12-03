@@ -35,7 +35,7 @@ export function PrintOrderCard({ o, side }: { o: PrintOrder & { buyer_city?: str
           <span className="po-m">{o.ref} · {dateBR(o.created_at)}{side === "artist" && o.buyer_city ? ` · comprador de ${o.buyer_city}` : ""}</span>
         </div>
         <div className="price" style={{ textAlign: "right" }}>{side === "buyer" ? brlCents(o.price_cents) : brlCents(o.artist_fee_cents)}
-          <small>{side === "buyer" ? "frete grátis" : o.payout_at ? `Repassado em ${dateBR(o.payout_at)}` : "Seu valor, depois da entrega"}</small></div>
+          <small>{side === "buyer" ? "frete à parte" : o.payout_at ? `Repassado em ${dateBR(o.payout_at)}` : "Seu valor, depois da entrega"}</small></div>
       </div>
       {off ? <p className="sale-alert off"><Icon n="info" />Pedido cancelado{o.cancel_reason ? `: ${o.cancel_reason}` : "."}</p>
         : <ol className="track po-track">{STEPS.map((s, i) => (

@@ -2117,6 +2117,11 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 .ck-sum dd,.od-total dd{margin:0;text-align:right}
 .ck-total{font:900 22px/1 var(--grot)!important;border-top:var(--b);padding-top:12px}
 .ck-block{border-top:1px solid var(--hair);padding-top:12px;font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.ck-ship{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:4px}
+.ck-opt{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--hair);padding:10px 12px;cursor:pointer;font-variant-numeric:tabular-nums}
+.ck-opt.on{border-color:currentColor}
+.ck-opt span{display:flex;flex-direction:column;gap:2px}
+.ck-opt small{opacity:.7;font-size:12px}
 .ck-go{width:100%;justify-content:space-between;min-height:56px}
 .ck-trust{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
 .ck-trust .ico{width:16px;height:16px;flex:none}

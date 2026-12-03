@@ -147,3 +147,30 @@ export function PrintileConnect({ connected, label }: { connected: boolean; labe
     </form>
   );
 }
+
+/** Frete do fine art: token do Melhor Envio (vai para o cofre) e CEP de onde a gráfica despacha. */
+export function MelhorEnvioConnect({ connected, label, cep }: { connected: boolean; label?: string | null; cep: string | null }) {
+  const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
+  const [open, setOpen] = useState(!connected); const [k, setK] = useState(""); const [c, setC] = useState(cep || "");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <form className="ig-connect" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await P.adminShipSettings(c); toast(r.ok ? "CEP da gráfica salvo." : r.error!); if (r.ok) router.refresh(); }); }}>
+        <label className="lab" htmlFor="me-cep">CEP de onde a gráfica de fine art despacha</label>
+        <span style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <input id="me-cep" inputMode="numeric" value={c} onChange={(e) => setC(e.target.value)} placeholder="00000-000" style={{ maxWidth: 160 }} />
+          <button className="btn sm ghost" type="submit" disabled={pending || c.replace(/\D/g, "").length !== 8}>Salvar CEP</button>
+        </span>
+      </form>
+      {!open ? <span className="pa-acts"><span className="tag t-pub">Conectado</span><span className="hint">{label}</span><button type="button" className="btn sm ghost" onClick={() => setOpen(true)}>Trocar token</button></span> : (
+        <form className="ig-connect" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await P.adminMelhorEnvioConnect(k); toast(r.ok ? `Melhor Envio conectado${r.data!.sandbox ? " (sandbox)" : ""}.` : r.error!); if (r.ok) { setK(""); setOpen(false); router.refresh(); } }); }}>
+          <label className="lab" htmlFor="me-key">Token do Melhor Envio</label>
+          <input id="me-key" type="password" autoComplete="off" spellCheck={false} value={k} onChange={(e) => setK(e.target.value)} placeholder="eyJ0eXAiOiJKV1Qi…" />
+          <span style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+            <button className="btn sm" type="submit" disabled={pending || k.trim().length < 40}>{pending ? "Conferindo com o Melhor Envio…" : <>Conectar <Icon n="check" /></>}</button>
+            {connected && <button type="button" className="linkbtn" onClick={() => setOpen(false)}>Cancelar</button>}
+          </span>
+          <p className="hint">Onde achar: Melhor Envio → Integrações → Permissões de acesso → Gerar novo token, marcando “Cotação de fretes” (shipping-calculate). A PONCI confere o token antes de salvar; ele fica criptografado no cofre do banco.</p>
+        </form>)}
+    </div>
+  );
+}

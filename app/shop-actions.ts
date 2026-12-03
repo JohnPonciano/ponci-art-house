@@ -23,9 +23,22 @@ export async function cartRemove(id: string): Promise<Result> {
   revalidatePath("/", "layout"); return { ok: true };
 }
 /** Finaliza a compra: vira um pedido PED- e, com o Mercado Pago conectado, já pede o link de pagamento. */
-export async function checkoutCreate(): Promise<Result<{ id: string; ref: string; mp: boolean }>> {
+export async function checkoutCreate(ship?: { id: string; opt: string } | null): Promise<Result<{ id: string; ref: string; mp: boolean }>> {
   const m = await reqMeta();
-  return rpc("checkout_create", { p_site: await site(), p_ip: m.ip, p_ua: m.ua });
+  return rpc("checkout_create", { p_site: await site(), p_ip: m.ip, p_ua: m.ua, p_ship: ship?.id ?? null, p_ship_opt: ship?.opt ?? null });
+}
+export type ShipOption = { cents: number; days: number; label: string; estimate: boolean };
+export type ShipQuote = { id: string | null; cep?: string; expires_at?: string; options: Record<string, ShipOption> | null };
+/** Frete da sacola pelo CEP do cadastro (Printile para quadros, Melhor Envio para fine art). */
+export async function shippingQuote(): Promise<Result<ShipQuote>> {
+  const sb = await createClient();
+  const { data, error } = await sb.functions.invoke("shipping-quote", { body: {} });
+  if (error) {
+    let msg = "Não consegui calcular o frete agora. Tente de novo.";
+    try { const b = await (error as any).context?.json(); if (b?.error) msg = b.error; } catch {}
+    return { ok: false, error: msg };
+  }
+  return { ok: true, data: data as ShipQuote };
 }
 export const checkoutStatus = async (id: string) => rpc("checkout_status", { p_checkout: id }, false);
 export const checkoutRetry = async (id: string) => rpc("checkout_retry_link", { p_checkout: id, p_site: await site() });

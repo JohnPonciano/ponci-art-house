@@ -31,7 +31,7 @@ reset role;
 -- ===== pedido sem Mercado Pago conectado =====
 select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
 set role authenticated;
-select set_config('t.c1', (public.checkout_create('https://ponci.art', '127.0.0.1', 'teste'))->>'id', false);
+select set_config('t.c1', (public.checkout_create('https://ponci.art', '127.0.0.1', 'teste', pg_temp.frete(2500), 'eco'))->>'id', false);
 select pg_temp.confere((select c.ref like 'PED-%' and c.status = 'awaiting_payment' and jsonb_array_length(c.items) = 2 and c.mp_req_id is null from public.checkouts c where c.id = current_setting('t.c1')::uuid), 'pedido PED- com 2 itens, sem Mercado Pago');
 select pg_temp.confere((select count(*) = 0 from public.cart_view()), 'sacola esvazia');
 reset role;
@@ -39,7 +39,7 @@ select pg_temp.confere((select w.status = 'reserved' and o.checkout_id = current
   from public.orders o join public.works w on w.id = o.work_id join public.checkouts c on c.id = o.checkout_id where w.id = '00000000-0000-0000-0000-00000000ee01'), 'original reservado dentro do pedido, mesmo prazo');
 select pg_temp.confere((select count(*) = 2 from public.contract_signatures s join public.contracts k on k.id = s.contract_id join public.orders o on o.id = k.order_id
   where o.checkout_id = current_setting('t.c1')::uuid and s.party in ('comprador','artista')), 'contrato assinado pelo comprador e pela artista');
-select pg_temp.confere((select total_cents = 300000 + (select price_cents from public.print_orders where checkout_id = current_setting('t.c1')::uuid) from public.checkouts where id = current_setting('t.c1')::uuid), 'total soma original e print');
+select pg_temp.confere((select total_cents = 300000 + 2500 + (select price_cents from public.print_orders where checkout_id = current_setting('t.c1')::uuid) and shipping_cents = 2500 and shipping->>'option' = 'eco' from public.checkouts where id = current_setting('t.c1')::uuid), 'total soma original, print e frete');
 select pg_temp.confere((select expires_at = (select pay_until from public.checkouts where id = current_setting('t.c1')::uuid) from public.print_orders where checkout_id = current_setting('t.c1')::uuid), 'print guardado pelo mesmo prazo do pedido');
 
 -- admin confirma pagamento feito por fora

@@ -1,3 +1,4 @@
+import { TestBanner } from "./TestSwitch";
 import { getAdmin } from "@/lib/supabase/server";
 import type { ReactNode } from "react";
 import { Header, Footer, type NavItem } from "./Chrome";
@@ -31,7 +32,8 @@ export function AreaShell({ children, me, nav, tag }: { children: ReactNode; me:
   return (
     <>
       <Header nav={nav} menuExtra={extra} home="/" tag={tag} user={{ name, role: me.role === "artist" ? "Artista" : me.member_code, avatar: me.avatar_path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/works/${me.avatar_path}` : null }}
-        band={[`${tag} · ${name}${me.role === "buyer" ? " · " + me.member_code : ""}`, me.email.endsWith("@demo.ponci.art") ? "Conta de demonstração" : "Membro verificado"]} />
+        band={[`${tag} · ${name}${me.role === "buyer" ? " · " + me.member_code : ""}`, me.email.endsWith("@demo.ponci.art") ? "Conta de teste" : "Membro verificado"]} />
+      {/^teste\.(artista|colecionador)@demo\.ponci\.art$/.test(me.email) && <TestBanner />}
       <main id="main" tabIndex={-1} className="enter area-main"><InstallHint />{children}</main>
       <Footer />
       <TabBar nav={nav} />

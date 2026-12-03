@@ -1,5 +1,7 @@
 -- Quadros pela Printile: formato da obra, cor da moldura, pedido enviado sozinho para a Printile e rastreio de volta.
 -- Usa membros de 10_ (artista a1, colecionadora b1, admin f1), o papel fine art de 50_ e o checkout de 60_.
+-- Aqui a artista e a colecionadora fazem papel de contas reais (contas @demo têm a Printile simulada); no fim voltam a ser demo.
+update auth.users set email = replace(email, '@demo.ponci.art', '@exemplo.com') where id in ('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000b1');
 set session_replication_role = replica;
 insert into public.works(id,slug,artist_id,title,year,cat,medium,h,w,price,status,description,original_for_sale) values
  ('00000000-0000-0000-0000-0000000a0d01','quadro-1','00000000-0000-0000-0000-0000000000a1','Obra 2 por 3',2026,'painting','Arte digital',90,60,0,'published','{"D."}',false);
@@ -124,3 +126,5 @@ select public.cart_add('print','00000000-0000-0000-0000-0000000a0d01','00000000-
 select set_config('t.ck2', (public.checkout_create(null, null, null))->>'id', false);
 reset role;
 select pg_temp.confere((select master_path like '%c34.jpg' and orientation = 'v' from public.print_orders where checkout_id = current_setting('t.ck2')::uuid), 'pedido do 30 × 40 usa o arquivo recortado');
+
+update auth.users set email = replace(email, '@exemplo.com', '@demo.ponci.art') where id in ('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000b1');

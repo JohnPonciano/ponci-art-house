@@ -47,7 +47,7 @@ export function PrintOrderCard({ o, side }: { o: PrintOrder & { buyer_city?: str
           <span className="hint">{o.checkout_id ? "Aguardando o pagamento do pedido (em Pedidos, acima)." : <>As instruções de pagamento chegam no seu e-mail{o.edition === "limited" ? `; seu exemplar fica guardado até ${dateBR(o.expires_at)}` : ""}. A produção começa quando o pagamento é confirmado.</>}</span>
           {o.checkout_id ? null : ask ? <span className="pr-acts"><button type="button" className="btn sm ocre" disabled={pending} onClick={() => run(() => P.cancelPrintOrder(o.id), "Pedido cancelado.")}>Cancelar pedido</button><button type="button" className="linkbtn" onClick={() => setAsk(false)}>Voltar</button></span>
             : <button type="button" className="linkbtn" onClick={() => setAsk(true)}>Cancelar pedido</button>}</>}
-        {o.status === "in_production" && <span className="hint">{o.signed ? "Impressão em andamento. Depois, a artista assina e despacha pra você." : "Impressão em andamento. A gráfica despacha direto pra você."}</span>}
+        {o.status === "in_production" && <span className="hint">{(o as any).ready_at ? "Pronto e conferido. " : (o as any).printing_at ? "Imprimindo agora. " : o.sent_to_supplier_at ? "Na gráfica, na fila de impressão. " : "Entrando em produção. "}{o.signed ? "Depois, a artista assina e despacha pra você." : "A gráfica despacha direto pra você, com rastreio."}</span>}
         {o.status === "shipped" && <button type="button" className="btn sm" disabled={pending} onClick={() => run(() => P.confirmPrintReceived(o.id), "Recebimento confirmado. Aproveite o print!")}>Recebi o print <Icon n="check" /></button>}
       </div>}
 

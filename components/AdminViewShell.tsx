@@ -5,12 +5,13 @@ import { TabBar } from "./TabBar";
 import { Icon } from "./Icon";
 import { getAdmin } from "@/lib/supabase/server";
 import { counts, salesAttention, printAttention } from "@/lib/admin";
+import { TestSwitch } from "./TestSwitch";
 
 /** Menu do admin, organizado: trabalho do dia (topo), ver como membro e registros (submenu). */
 export async function adminNav(com: string) {
   const [c, sales, prints] = await Promise.all([counts(), salesAttention(), printAttention()]);
   const nav = [
-    { href: "/admin", label: "Painel" },
+    { href: "/admin", label: "Caixa de entrada" },
     { href: "/admin/pedidos", label: "Entradas", badge: c.reqs || undefined },
     { href: "/admin/membros", label: "Membros", badge: c.pend || undefined },
     { href: "/admin/curadoria", label: "Curadoria", badge: c.review || undefined },
@@ -31,6 +32,7 @@ export function AdminSubnav({ view, records }: { view: { href: string; label: st
   return (
     <nav className="subnav admin-sub" aria-label="Mais do painel"><div className="wrap">
       <span className="sub-g"><span className="sub-l">Ver como membro</span>{view.map((v) => <a key={v.label} href={v.href}><Icon n={v.label === "Acervo" ? "grid" : "chat"} />{v.label}</a>)}</span>
+      <TestSwitch />
       <span className="sub-g"><span className="sub-l">Registros</span>{records.map((r) => <Link key={r.href} href={r.href}>{r.label}{r.badge ? <i className="badge-n">{r.badge}</i> : null}</Link>)}</span>
     </div></nav>
   );

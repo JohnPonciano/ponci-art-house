@@ -2223,3 +2223,12 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 .crop-ctl input[type=range]{width:220px;accent-color:var(--ink)}
 .crop-stage{overflow:hidden}
 .psup-sizes .cut{border-style:dashed}
+/* contas de teste do admin */
+.sub-btn{background:none;border:0;border-bottom:1px solid currentColor;padding:2px 0;margin-right:12px;font:inherit;color:inherit;cursor:pointer}
+.test-band{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px var(--gutter);background:var(--ocre);color:#fff;font:500 12.5px/1.4 var(--mono)}
+.test-band button{background:#fff;color:#121211;border:0;padding:8px 12px;font:700 12px/1 var(--grot);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.inbox-i{display:grid !important;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
+.inbox-i .ig-meta,.inbox-i .hint{grid-column:1}
+.inbox-i .btn{grid-column:2;grid-row:1 / span 2}
+.inbox-i.l1{box-shadow:inset 4px 0 0 var(--error);padding-left:14px}
+@media (max-width:640px){.inbox-i{grid-template-columns:1fr}.inbox-i .btn{grid-column:1;grid-row:auto;justify-self:start}}

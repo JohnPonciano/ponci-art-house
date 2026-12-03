@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { COMMUNITY_ORIGIN, MAIN_ORIGIN, cookieDomain, isCommunityHost } from "@/lib/site";
+import { COMMUNITY_ORIGIN, MAIN_ORIGIN, cookieDomain, isCommunityHost, isCrmHost } from "@/lib/site";
 import { checkAal, signAal } from "@/lib/env";
 
 const AREAS: Record<string, string> = { "/artista": "artista", "/colecionador": "colecionador", "/conta": "artista", "/aceite": "artista", "/contrato": "artista" };
@@ -19,6 +19,10 @@ export async function updateSession(request: NextRequest) {
   if (community && !PASSTHRU.test(path)) {
     if (!COMMUNITY_ROUTES.test(path)) return NextResponse.redirect(MAIN_ORIGIN + path + request.nextUrl.search);
     rewrite = request.nextUrl.clone(); rewrite.pathname = "/c" + (path === "/" ? "" : path);
+  }
+  // crm.ponci.art/x → /admin/x (por dentro); o painel continua também em ponci.art/admin
+  if (isCrmHost(host) && !PASSTHRU.test(path) && !path.startsWith("/admin") && !/^\/(seguranca|api)(\/|$)/.test(path)) {
+    rewrite = request.nextUrl.clone(); rewrite.pathname = "/admin" + (path === "/" ? "" : path);
   }
   // no site principal em produção, /c/* mora no subdomínio
   if (!community && domain && (path === "/c" || path.startsWith("/c/")))
@@ -62,7 +66,7 @@ export async function updateSession(request: NextRequest) {
       if (sid) aalCookie = await signAal(sub, sid);
     }
   }
-  if ((path === "/admin" || path.startsWith("/admin/")) && !user) {
+  if ((here === "/admin" || here.startsWith("/admin/")) && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar/admin"; url.search = "";
     return NextResponse.redirect(url);

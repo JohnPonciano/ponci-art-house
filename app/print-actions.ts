@@ -124,3 +124,19 @@ export async function adminPrintOrderAction(id: string, action: "supplier" | "sh
   }
   return r;
 }
+
+/** Fine art: avança a etapa na gráfica e avisa o comprador por e-mail. */
+export async function adminFineartStep(id: string, step: "sent" | "printing" | "ready", ref?: string) {
+  const r = await rpc("admin_fineart_step", { p_order: id, p_step: step, p_ref: ref ?? null });
+  if (!r.ok) return r;
+  const o = await orderForMail(id);
+  if (o) {
+    const msg = step === "sent" ? [`O print de “${o.title}” (${o.product_name}, ${o.size_label}) foi para a gráfica fine art.`, "A gente acompanha de perto e te avisa a cada etapa."]
+      : step === "printing" ? [`O print de “${o.title}” está sendo impresso agora, em papel fine art.`, "Logo depois ele passa pela conferência de cor e acabamento."]
+      : [`O print de “${o.title}” ficou pronto e passou na conferência.`, o.signed ? "Agora vai para a artista assinar e ela mesma despacha pra você." : "Agora ele é embalado e despachado. O rastreio chega por e-mail."];
+    await notify(o.buyer.email, `Atualização do seu print · ${o.ref}`, [...msg, `Acompanhe em ${await site()}/colecionador/aquisicoes`]);
+  }
+  return r;
+}
+/** Pedido de conta de teste (quadro simulado): avança produção → despachado → entregue. */
+export const adminTestAdvancePrint = async (id: string) => rpc("admin_test_advance_print", { p_order: id });

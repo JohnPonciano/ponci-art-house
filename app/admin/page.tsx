@@ -1,36 +1,35 @@
 import Link from "next/link";
-import { counts, members, requests, reviewWorks } from "@/lib/admin";
-import { PageHead, SecHead, Empty } from "@/components/ui";
-import { RequestRow, MemberRow, WorkReviewRow } from "@/components/admin";
-import { pad } from "@/lib/format";
+import { counts } from "@/lib/admin";
+import { inbox } from "@/lib/inbox";
+import { PageHead, Empty } from "@/components/ui";
+import { Icon } from "@/components/Icon";
+import { dateBR, pad } from "@/lib/format";
 
-export const metadata = { title: "Painel admin" };
+export const metadata = { title: "Caixa de entrada" };
+const LEVEL = { 1: ["Urgente", "t-declined"], 2: ["Hoje", "t-open"], 3: ["Acompanhar", "t-closed"] } as const;
 
+/** Caixa de entrada: tudo que precisa de você, do mais urgente ao menos, com o lugar de resolver. */
 export default async function AdminHome() {
-  const [c, rs, ms, ws] = await Promise.all([counts(), requests(), members(), reviewWorks()]);
-  const pr = rs.filter((r) => r.status === "pending"), pm = ms.filter((m) => m.status === "pending");
+  const [c, items] = await Promise.all([counts(), inbox()]);
+  const urg = items.filter((i) => i.level === 1).length, today = items.filter((i) => i.level === 2).length;
   return (
     <div className="wrap">
-      <PageHead title="Curadoria" label="Painel admin" intro={<>{c.reqs + c.pend + c.review ? <><em>{c.reqs + c.pend + c.review} itens</em> aguardam a sua decisão.</> : "Nada pendente agora."}</>}
+      <PageHead title="Caixa de entrada" label="Painel admin" intro={items.length ? <><em>{urg ? `${urg} urgente${urg > 1 ? "s" : ""}` : "Nada urgente"}</em>{today ? `, ${today} para hoje` : ""}. Cada item leva direto para onde resolver.</> : "Tudo em dia. Nada esperando por você."}
         count={<>{c.artists} artistas · {c.buyers} colecionadores<br />{c.published} obras publicadas</>} />
-      <div className="stats" style={{ ["--n" as any]: 5 }}>
-        <Link href="/admin/pedidos"><span className="lab">Pedidos de convite</span><b className={c.reqs ? "ok-c" : ""}>{pad(c.reqs)}</b></Link>
-        <Link href="/admin/membros?f=pending"><span className="lab">Membros aguardando</span><b className={c.pend ? "ok-c" : ""}>{pad(c.pend)}</b></Link>
-        <Link href="/admin/curadoria"><span className="lab">Obras em curadoria</span><b className={c.review ? "ok-c" : ""}>{pad(c.review)}</b></Link>
-        <Link href="/admin/membros?role=artist"><span className="lab">Artistas ativos</span><b>{pad(c.artists)}</b></Link>
-        <Link href="/admin/membros?role=buyer"><span className="lab">Colecionadores ativos</span><b>{pad(c.buyers)}</b></Link>
+      <div className="stats" style={{ ["--n" as any]: 4 }}>
+        <div><span className="lab">Urgente</span><b className={urg ? "ok-c" : ""}>{pad(urg)}</b></div>
+        <div><span className="lab">Para hoje</span><b>{pad(today)}</b></div>
+        <Link href="/admin/curadoria"><span className="lab">Em curadoria</span><b>{pad(c.review)}</b></Link>
+        <Link href="/admin/pedidos"><span className="lab">Pedidos de convite</span><b>{pad(c.reqs)}</b></Link>
       </div>
-      <section className="sub-sec" aria-labelledby="r-t">
-        <SecHead n="01" eyebrow="Pedidos de convite" title={<>Quer <em>entrar</em></>} id="r-t" href="/admin/pedidos" linkText="Todos os pedidos" />
-        {pr.length ? <div className="ledger">{pr.slice(0, 5).map((r) => <RequestRow key={r.id} r={r} />)}</div> : <Empty sm title="Nenhum pedido pendente." />}
-      </section>
-      <section className="sub-sec" aria-labelledby="m-t">
-        <SecHead n="02" eyebrow="Membros" title={<>Aguardando <em>aprovação</em></>} id="m-t" href="/admin/membros" linkText="Todos os membros" />
-        {pm.length ? <div className="ledger">{pm.slice(0, 5).map((m) => <MemberRow key={m.id} m={m} />)}</div> : <Empty sm title="Nenhum membro aguardando." body="Contas criadas com códigos de uso único entram já ativas." />}
-      </section>
-      <section className="sub-sec" aria-labelledby="w-t">
-        <SecHead n="03" eyebrow="Curadoria" title={<>Obras <em>em análise</em></>} id="w-t" href="/admin/curadoria" linkText="Abrir curadoria" />
-        {ws.length ? <div className="ledger">{ws.slice(0, 3).map((w) => <WorkReviewRow key={w.id} w={w} />)}</div> : <Empty sm title="Nenhuma obra em curadoria." />}
+      <section className="sub-sec" aria-label="Itens">
+        {items.length ? <ol className="ig-list inbox">{items.map((i) => (
+          <li key={i.key} className={"ig-item inbox-i l" + i.level}>
+            <p className="ig-meta"><span className={"tag " + LEVEL[i.level][1]}>{LEVEL[i.level][0]}</span><span className="lab">{i.kind}</span><b>{i.title}</b>{i.at && <span>{dateBR(i.at)}</span>}</p>
+            <p className="hint">{i.detail}</p>
+            <Link className="btn sm ghost" href={i.href}>{i.action} <Icon n="right" /></Link>
+          </li>))}</ol>
+          : <Empty sm title="Nada esperando por você." body="Pagamentos, fine art, quadros com problema, suporte, curadoria e repasses aparecem aqui quando precisarem de ação." />}
       </section>
     </div>
   );

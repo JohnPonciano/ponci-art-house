@@ -2,6 +2,8 @@
 export const MAIN_ORIGIN = "https://ponci.art";
 export const COMMUNITY_ORIGIN = "https://comunidade.ponci.art";
 export const isCommunityHost = (host?: string | null) => !!host && host.startsWith("comunidade.");
+/** crm.ponci.art: o painel admin (CRM) num endereço próprio. */
+export const isCrmHost = (host?: string | null) => !!host && host.startsWith("crm.");
 /** Cookies da sessão valem para ponci.art e todos os subdomínios (login único). */
 export const cookieDomain = (host?: string | null) => (host && /(^|\.)ponci\.art(:\d+)?$/.test(host) ? ".ponci.art" : undefined);
 /** Destino seguro depois do login: caminho interno ou a Comunidade. */

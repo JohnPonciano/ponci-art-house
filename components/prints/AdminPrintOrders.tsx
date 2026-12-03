@@ -46,13 +46,30 @@ export function AdminPrintOrder({ o }: { o: any }) {
           </span>
         </div>}
 
+        {String(o.supplier_order_id || "").startsWith("TESTE-") && ["in_production", "shipped"].includes(o.status) && <span className="pa-acts"><span className="tag t-open">Teste</span>
+          <button type="button" className="btn sm ghost" disabled={pending} onClick={() => run(() => P.adminTestAdvancePrint(o.id), "Pedido de teste avançou.")}>Avançar etapa (simulada) <Icon n="right" /></button></span>}
+
+        {o.status === "in_production" && o.supplier_api !== "printile" && <div className="pa-steps">
+          <p className="lab">Fine art na gráfica · o comprador recebe um e-mail a cada etapa</p>
+          <ol className="track" style={{ ["--n" as any]: 3 }}>
+            <li className={o.sent_to_supplier_at ? "done" : "now"}><i>01</i><b>Enviado à WePrint</b><span>{o.sent_to_supplier_at ? dateBR(o.sent_to_supplier_at) : "Mande a ordem abaixo"}</span></li>
+            <li className={o.printing_at ? "done" : o.sent_to_supplier_at ? "now" : ""}><i>02</i><b>Imprimindo</b><span>{o.printing_at ? dateBR(o.printing_at) : "—"}</span></li>
+            <li className={o.ready_at ? "done" : o.printing_at ? "now" : ""}><i>03</i><b>Pronto</b><span>{o.ready_at ? dateBR(o.ready_at) : "—"}</span></li>
+          </ol>
+          <span className="pa-acts">
+            {!o.sent_to_supplier_at && <><input value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} placeholder="Nº do pedido na WePrint (opcional)" style={{ minWidth: 220 }} />
+              <button type="button" className="btn sm" disabled={pending} onClick={() => run(() => P.adminFineartStep(o.id, "sent", f.ref), "Marcado como enviado à WePrint. Comprador avisado.")}>Enviei à WePrint</button></>}
+            {o.sent_to_supplier_at && !o.printing_at && <button type="button" className="btn sm" disabled={pending} onClick={() => run(() => P.adminFineartStep(o.id, "printing"), "Comprador avisado: imprimindo.")}>Está imprimindo</button>}
+            {o.printing_at && !o.ready_at && <button type="button" className="btn sm" disabled={pending} onClick={() => run(() => P.adminFineartStep(o.id, "ready"), "Comprador avisado: pronto.")}>Ficou pronto</button>}
+          </span>
+        </div>}
+
         {o.status === "in_production" && o.supplier_api !== "printile" && <div className="pa-ordem">
           <p className="lab">Ordem para a gráfica {o.sent_to_supplier_at ? `· enviada em ${dateBR(o.sent_to_supplier_at)}${o.supplier_ref ? ` (${o.supplier_ref})` : ""}` : ""}</p>
           <pre>{ordem}</pre>
           <span className="pa-acts">
             <button type="button" className="btn sm ghost" onClick={() => { navigator.clipboard?.writeText(ordem); toast("Ordem copiada. Cole no WhatsApp ou e-mail da gráfica."); }}>Copiar ordem</button>
-            {!o.sent_to_supplier_at && <><input value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} placeholder="Nº do pedido na gráfica (opcional)" style={{ minWidth: 220 }} />
-              <button type="button" className="btn sm" disabled={pending} onClick={() => run(() => P.adminPrintOrderAction(o.id, "supplier", undefined, undefined, f.ref), "Marcado como enviado à gráfica.")}>Enviei à gráfica</button></>}
+
           </span>
           {!o.signed ? <span className="pa-acts">
             <select value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value })}><option value="">Transportadora…</option>{["Correios", "Jadlog", "Loggi", "Azul Cargo", "Transportadora"].map((c) => <option key={c}>{c}</option>)}</select>

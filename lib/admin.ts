@@ -141,3 +141,26 @@ export async function printAttention(): Promise<number> {
   if (error || !data) return 0;
   return (data as any[]).filter((o) => o.status === "awaiting_payment" || (!o.sent_to_supplier_at)).length;
 }
+
+/** Mesa de curadoria: a obra, o histórico da artista, obras comparáveis (preço) e a rede toda (para checar duplicadas). */
+export async function curationDesk(id: string) {
+  const sb = await createClient();
+  const { data: w } = await sb.from("works").select(`${WORK_COLS},artist:profiles!works_artist_id_fkey(id,display_name,city,practice,bio,member_code,created_at)`).eq("id", id).maybeSingle();
+  if (!w) return null;
+  const work: any = { ...w, artist: one((w as any).artist) };
+  const [log, mine, peers, all, master] = await Promise.all([
+    sb.from("curation_log").select("title,decision,note,created_at").eq("artist_id", work.artist_id).order("created_at", { ascending: false }).limit(20),
+    sb.from("works").select("id,title,price,h,w,status,original_for_sale,image_path,slug").eq("artist_id", work.artist_id).neq("id", id).neq("status", "review").order("created_at", { ascending: false }).limit(30),
+    sb.from("works").select("price,h,w,cat,original_for_sale").in("status", ["published", "sold", "reserved"]).eq("cat", work.cat).limit(500),
+    sb.from("works").select("id,title,image_path,artist:profiles!works_artist_id_fkey(display_name)").neq("id", id).not("image_path", "is", null).limit(1000),
+    work.print_master_path ? sb.storage.from("print-masters").createSignedUrl(work.print_master_path, 3600) : Promise.resolve({ data: null }),
+  ]);
+  return {
+    work: work as Work & { artist: any; print_master_path?: string | null; print_master_w?: number | null; print_master_h?: number | null; prints_consent_at?: string | null },
+    log: (log.data as any[]) || [],
+    mine: (mine.data as any[]) || [],
+    peers: ((peers.data as any[]) || []).filter((p) => p.original_for_sale !== false && p.price > 0 && p.h > 0 && p.w > 0),
+    all: ((all.data as any[]) || []).map((x) => ({ id: x.id, title: x.title, image_path: x.image_path, artist: one(x.artist)?.display_name || "" })),
+    masterUrl: (master as any).data?.signedUrl as string | undefined,
+  };
+}

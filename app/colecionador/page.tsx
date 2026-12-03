@@ -6,7 +6,7 @@ import { Empty } from "@/components/ui";
 import { GalleryCard, Room, Feature } from "@/components/Gallery";
 import { GalleryFilters } from "@/components/GalleryClient";
 import { Icon } from "@/components/Icon";
-import { CAT, firstName, printOnly } from "@/lib/format";
+import { basePrice, CAT, firstName, printOnly } from "@/lib/format";
 
 export const metadata = { title: "Acervo" };
 const PRICE: Record<string, [string, number, number]> = { all: ["Todas", 0, Infinity], a: ["Até R$ 20 mil", 0, 20000], b: ["R$ 20 mil a 60 mil", 20000, 60000], c: ["Acima de R$ 60 mil", 60000, Infinity] };
@@ -18,9 +18,9 @@ export default async function Acervo({ searchParams }: { searchParams: Promise<R
   const f = { cat: sp.cat || "all", artist: sp.artist || "all", price: PRICE[sp.price] ? sp.price : "all", sort: SORT[sp.sort] ? sp.sort : "new" };
   const [all, arts, favs] = await Promise.all([catalogue(), artists(), favoriteIds(me.id)]);
   const [, lo, hi] = PRICE[f.price];
-  const by: Record<string, (x: any, y: any) => number> = { new: (x, y) => y.created_at.localeCompare(x.created_at), low: (x, y) => x.price - y.price, high: (x, y) => y.price - x.price };
+  const by: Record<string, (x: any, y: any) => number> = { new: (x, y) => y.created_at.localeCompare(x.created_at), low: (x, y) => basePrice(x) - basePrice(y), high: (x, y) => (basePrice(y) === Infinity ? -1 : basePrice(y)) - (basePrice(x) === Infinity ? -1 : basePrice(x)) };
   const avail = (x: any) => (x.status === "published" || printOnly(x) ? 0 : 1);
-  const list = all.filter((a) => (f.cat === "all" || a.cat === f.cat) && (f.artist === "all" || a.artist_id === f.artist) && (f.price === "all" || (!printOnly(a) && a.price >= lo && a.price < hi)))
+  const list = all.filter((a) => (f.cat === "all" || a.cat === f.cat) && (f.artist === "all" || a.artist_id === f.artist) && (f.price === "all" || (basePrice(a) >= lo && basePrice(a) < hi)))
     .sort((x, y) => avail(x) - avail(y) || by[f.sort](x, y));
   const filtering = sp.ver === "todas" || f.cat !== "all" || f.artist !== "all" || f.price !== "all" || f.sort !== "new";
   const adm = isAdminView(me);
@@ -58,7 +58,7 @@ export default async function Acervo({ searchParams }: { searchParams: Promise<R
           return <Room key={ar.id} n={`Sala ${String(i + 2).padStart(2, "0")}`} title={ar.display_name} sub={a0?.artist ? `${a0.artist.practice} · ${a0.artist.city} · ${ws.length} ${ws.length === 1 ? "obra" : "obras"}` : undefined}
             href={a0?.artist?.member_code ? `/colecionador/artistas/${a0.artist.member_code}` : `/colecionador?artist=${ar.id}`} linkText="Perfil da artista">{cards(ws)}</Room>;
         })}
-        {all.some((a) => !printOnly(a) && a.price < 20000 && a.status === "published") && <Room n="Para começar" title={<>Até <em>R$ 20 mil</em></>} sub="Obras de entrada para uma primeira aquisição." href="/colecionador?price=a">{cards(all.filter((a) => !printOnly(a) && a.price < 20000).sort((x, y) => avail(x) - avail(y) || x.price - y.price))}</Room>}
+        {all.some((a) => basePrice(a) < 20000 && (printOnly(a) || a.status === "published")) && <Room n="Para começar" title={<>Até <em>R$ 20 mil</em></>} sub="Obras de entrada para uma primeira aquisição." href="/colecionador?price=a">{cards(all.filter((a) => basePrice(a) < 20000).sort((x, y) => avail(x) - avail(y) || basePrice(x) - basePrice(y)))}</Room>}
         {cats.filter((k) => all.filter((w) => w.cat === k).length >= 2).map((k) => (
           <Room key={k} n="Técnica" title={CAT[k]} href={`/colecionador?cat=${k}`}>{cards(all.filter((w) => w.cat === k).sort((x, y) => avail(x) - avail(y) || by.new(x, y)))}</Room>))}
       </>}

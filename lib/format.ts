@@ -64,6 +64,9 @@ export const cm = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",
 
 /** Obra só print: a artista vende reproduções, o original não está à venda. */
 export const printOnly = (a: { original_for_sale?: boolean | null }) => a.original_for_sale === false;
+/** Preço-base para listar e ordenar: o original, ou o print mais barato quando a obra é só print (em reais). */
+export const basePrice = (a: { original_for_sale?: boolean | null; price: number; print_from?: number | null }) =>
+  a.original_for_sale === false ? (a.print_from != null ? a.print_from / 100 : Infinity) : a.price;
 /** O original pode ser comprado agora. */
 export const originalOnSale = (a: { status?: string; original_for_sale?: boolean | null }) => a.status === "published" && !printOnly(a);
 

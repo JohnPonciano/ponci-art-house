@@ -61,9 +61,10 @@ export function WorkReviewRow({ w }: { w: Work }) {
         <span className="who-b"><b>{w.title}</b><span>{w.artist?.display_name} · {w.year} · {CAT[w.cat]}</span><span>{w.medium} · {dims(w)}{w.edition ? " · " + w.edition : ""}{w.reproduction ? " · REPROD" : ""}</span></span>
         {w.description?.[0] && <q>{w.description.join(" ")}</q>}
         {w.changes_requested_at && w.curation_note && <span className="curate-note">Ajustes pedidos em {dateBR(w.changes_requested_at)}: “{w.curation_note}”</span>}
-        <span>Preço pedido: <b style={{ color: "var(--ink)" }}>{brl(w.price)}</b>{w.image_path ? " · com fotografia" : " · sem fotografia (composição gerada)"}</span>
+        <span>{w.original_for_sale === false ? <>Só print{w.prints_consent_at ? " · prints publicam sozinhos na aprovação" : ""}</> : <>Preço pedido: <b style={{ color: "var(--ink)" }}>{brl(w.price)}</b></>}{w.image_path ? " · com fotografia" : " · sem fotografia (composição gerada)"}</span>
       </span>
       <span className="act">
+        <Link className="btn sm ghost" href={`/admin/curadoria/${w.id}`}>Abrir na mesa <Icon n="right" /></Link>
         <CurateActions id={w.id} title={w.title} />
       </span>
     </div>

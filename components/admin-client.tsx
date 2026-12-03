@@ -133,13 +133,14 @@ export function PublishDocForm({ slug, title, summary, body }: { slug: string; t
 }
 
 /** Curadoria: aprovar, pedir ajustes (com recado) ou recusar (com motivo). */
-export function CurateActions({ id, title }: { id: string; title: string }) {
+export function CurateActions({ id, title, preset = "", after }: { id: string; title: string; preset?: string; after?: string }) {
   const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
-  const [mode, setMode] = useState<"" | "ajustes" | "recusada">(""); const [note, setNote] = useState("");
+  const [mode, setModeRaw] = useState<"" | "ajustes" | "recusada">(""); const [note, setNote] = useState("");
+  const setMode = (m: "" | "ajustes" | "recusada") => { setModeRaw(m); if (m === "ajustes" && preset && !note) setNote(preset); };
   const go = (d: "aprovada" | "ajustes" | "recusada") => start(async () => {
     const r = await A.curateWork(id, d, note);
     toast(r.ok ? (d === "aprovada" ? "Obra aprovada e publicada." : d === "ajustes" ? "Pedido de ajustes enviado à artista." : "Obra recusada. A artista vê o motivo.") : r.error);
-    if (r.ok) { setMode(""); setNote(""); router.refresh(); }
+    if (r.ok) { setMode(""); setNote(""); if (after) router.push(after); else router.refresh(); }
   });
   if (mode) return (
     <div className="curate-box">

@@ -53,7 +53,8 @@ export function Feature({ a, fav }: { a: Work; fav?: boolean }) {
         <h2>{a.title}</h2>
         <p className="g-feature-artist">{a.artist?.display_name}<span>{a.artist?.city}</span></p>
         <dl><dt>Ano</dt><dd>{a.year}</dd><dt>Técnica</dt><dd>{a.medium}</dd><dt>Dimensões</dt><dd>{dims(a)}</dd></dl>
-        <p className="g-feature-price">{brl(a.price)}<small>Preço da artista · transação em custódia</small></p>
+        <p className="g-feature-price">{printOnly(a) ? (a.print_from ? <>a partir de {brlCents(a.print_from)}</> : "Prints em breve") : brl(a.price)}
+          <small>{printOnly(a) ? "Prints e quadros · produzidos sob demanda" : "Preço da artista · transação em custódia"}</small></p>
         <div className="g-feature-acts"><Link className="btn" href={`/colecionador/obras/${a.slug}`}>Ver a obra <Icon n="right" /></Link>
           {fav != null && <span className="g-feature-fav"><FavButton workId={a.id} on={fav} title={a.title} variant="link" /></span>}</div>
       </div>

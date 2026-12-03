@@ -21,3 +21,7 @@ select pg_temp.espera_erro($$select public.publish_suggested_prints('00000000-00
 select pg_temp.espera_erro($$select public.publish_suggested_prints('00000000-0000-0000-0000-0000000a1003')$$, 'automaticamente', 'arquivo pequeno: avisa e não deixa nada pela metade');
 reset role;
 select pg_temp.confere(not exists(select 1 from public.print_offers where work_id = '00000000-0000-0000-0000-0000000a1003'), 'sem oferta pela metade');
+-- formatos de quadro pela obra
+select pg_temp.confere(public._print_family_ok(4000, 6000, 40, 60) and public._print_family_ok(5906, 8268, 30, 40) and not public._print_family_ok(5906, 8268, 40, 40), 'retangular: só retangulares parecidos');
+select pg_temp.confere(public._print_family_ok(3000, 3100, 40, 40) and not public._print_family_ok(3000, 3100, 40, 60), 'quase quadrada: só quadrados');
+select pg_temp.confere(public._print_family_ok(2000, 6000, 40, 60) and not public._print_family_ok(2000, 6000, 30, 40), 'panorâmica: só o formato mais próximo');

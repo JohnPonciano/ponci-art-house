@@ -108,7 +108,7 @@ select pg_temp.espera_erro($$select public.set_print_crop('00000000-0000-0000-00
 select pg_temp.espera_erro($$select public.set_print_crop('00000000-0000-0000-0000-0000000a0d01','0.750','{"path":"outra/c.jpg","w":3000,"h":4000,"x":0,"y":0,"cw":1,"ch":0.89}')$$, 'Arquivo inválido', 'recorte só na pasta da artista');
 select public.set_print_crop('00000000-0000-0000-0000-0000000a0d01','0.750','{"path":"00000000-0000-0000-0000-0000000000a1/c34.jpg","w":3000,"h":4000,"x":0,"y":0.05,"cw":1,"ch":0.8889}');
 reset role;
-select pg_temp.confere((select status = 'draft' from public.print_offers where id = current_setting('t.of')::uuid), 'mudar recorte tira os prints de venda até autorizar de novo');
+select pg_temp.confere((select status = 'active' from public.print_offers where id = current_setting('t.of')::uuid), 'recorte de um formato fora da oferta não tira os prints de venda');
 select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
 set role authenticated;
 select public.save_print_offer('00000000-0000-0000-0000-0000000a0d01','open',null,true,false,
@@ -116,6 +116,16 @@ select public.save_print_offer('00000000-0000-0000-0000-0000000a0d01','open',nul
 select set_config('t.pv2', (public.print_authorization_preview(current_setting('t.of')::uuid))::text, false);
 select pg_temp.confere((current_setting('t.pv2')::jsonb->>'body') like '%recorte que eu defini%', 'autorização diz que o quadro usa o recorte da artista');
 select public.publish_print_offer(current_setting('t.of')::uuid, current_setting('t.pv2')::jsonb->>'sha256');
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select public.set_print_crop('00000000-0000-0000-0000-0000000a0d01','0.750','{"path":"00000000-0000-0000-0000-0000000000a1/c34.jpg","w":3000,"h":4000,"x":0,"y":0.05,"cw":1,"ch":0.8889}');
+reset role;
+select pg_temp.confere((select status = 'draft' from public.print_offers where id = current_setting('t.of')::uuid), 'mudar o recorte de um formato à venda tira os prints da vitrine até autorizar de novo');
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select set_config('t.pv3', (public.print_authorization_preview(current_setting('t.of')::uuid))::text, false);
+select public.publish_print_offer(current_setting('t.of')::uuid, current_setting('t.pv3')::jsonb->>'sha256');
 reset role;
 select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
 set role authenticated;

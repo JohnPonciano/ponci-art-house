@@ -9,6 +9,7 @@ import { useToast } from "../Toast";
 import { createWork } from "@/app/actions";
 import { brl, CAT, parseMoney } from "@/lib/format";
 import { PrintSupport, printFits } from "../prints/PrintSupport";
+import { autoCrops, quadroFamilies, ratioKey, ratioOf, type AutoCrop } from "@/lib/printFormats";
 import type { PrintProduct, PrintSize } from "@/lib/prints";
 
 /* Cadastro de obra pensado para ser rápido: foto, título, técnica, tamanho e preço.
@@ -83,10 +84,24 @@ export function NewWorkForm({ userId, pct, catalog }: { userId: string; pct: num
         const up = await sb.storage.from("print-masters").upload(mp, photo!.file, { contentType: photo!.file.type });
         if (!up.error) master = { path: mp, w: photo!.ow, h: photo!.oh };
       }
+      // quadros: formatos que combinam com a obra, já enquadrados pelo centro (a artista ajusta depois, se quiser)
+      let crops: AutoCrop[] = [];
+      if (master && catalog) {
+        const fams = quadroFamilies(ratioOf(photo!.ow, photo!.oh), catalog.sizes.map((z) => ratioKey(z.w_cm, z.h_cm)));
+        if (fams.length) {
+          setStatus("Preparando os formatos de quadro…");
+          try {
+            crops = await autoCrops(photo!.file, fams,
+              async (p, b) => !(await sb.storage.from("print-masters").upload(p, b, { contentType: "image/jpeg" })).error,
+              (k) => `${userId}/${id}-quadro-${k.replace(".", "")}.jpg`);
+          } catch { crops = []; }
+          setStatus("");
+        }
+      }
       const r = await createWork({ title: v.title, year: +v.year, cat: v.cat, medium: v.medium, h: +v.h, w: +v.w, edition: v.edition, price: v.orig ? price : 0, original_for_sale: v.orig, description: v.desc,
         gen: {}, reproduction: v.repro, depth_cm: +v.depth.replace(/\D/g, "") || null, ship_included: v.inc, weight_kg: +v.weight.replace(",", ".") || null,
         image_path: path, img_w: photo!.w, img_h: photo!.h, prints_wanted: (v.prints || !v.orig) && !v.repro, print_master: master,
-        prints_consent: (v.prints || !v.orig) && !v.repro && v.consent && !!master });
+        prints_consent: (v.prints || !v.orig) && !v.repro && v.consent && !!master, print_crops: crops });
       if (!r.ok) { setStatus(r.error!); return; }
       toast("Obra enviada! A curadoria responde em até 3 dias úteis."); router.push(`/artista/obras/${r.data!.slug}`);
     });

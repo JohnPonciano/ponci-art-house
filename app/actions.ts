@@ -63,6 +63,7 @@ export async function createWork(v: {
   description: string; gen: any; image_path?: string | null; img_w?: number | null; img_h?: number | null; reproduction?: boolean;
   depth_cm?: number | null; weight_kg?: number | null; ship_included?: boolean;
   prints_wanted?: boolean; print_master?: { path: string; w: number; h: number } | null; original_for_sale?: boolean; prints_consent?: boolean;
+  print_crops?: { key: string; path: string; w: number; h: number; x: number; y: number; cw: number; ch: number; auto?: boolean }[];
 }): Promise<Result<{ slug: string }>> {
   const me = await getMe();
   if (!me || me.role !== "artist") return { ok: false, error: "Somente artistas cadastram obras." };
@@ -72,7 +73,7 @@ export async function createWork(v: {
   const base = slugify(v.title);
   for (let i = 0; i < 5; i++) {
     const slug = i === 0 ? base : `${base}-${Math.floor(Math.random() * 900 + 100)}`;
-    const { error } = await sb.from("works").insert({
+    const { data: ins, error } = await sb.from("works").insert({
       slug, artist_id: me.id, title: v.title.trim(), year: v.year, cat: v.cat, medium: v.medium.trim(), h: Math.round(v.h), w: Math.round(v.w),
       edition: v.edition?.trim() || null, price: v.original_for_sale === false ? 0 : Math.round(v.price), status: "review",
       ...(v.original_for_sale === false ? { original_for_sale: false } : {}),
@@ -85,8 +86,16 @@ export async function createWork(v: {
       ...(v.ship_included ? { ship_included: true } : {}),
       ...(v.prints_wanted ? { prints_wanted: true } : {}),
       ...(v.print_master ? { print_master_path: v.print_master.path, print_master_w: Math.round(v.print_master.w), print_master_h: Math.round(v.print_master.h) } : {}),
-    });
-    if (!error) return done({ slug }) as any;
+    }).select("id").single();
+    if (!error) {
+      // enquadramentos automáticos para quadros (o banco confere formato e dono do arquivo)
+      for (const c of (v.print_master ? v.print_crops || [] : []).slice(0, 4)) {
+        if (!c.path.startsWith(me.id + "/")) continue;
+        const { key, ...crop } = c;
+        await sb.rpc("set_print_crop", { p_work: ins!.id, p_key: key, p_crop: crop });
+      }
+      return done({ slug }) as any;
+    }
     if (error.code !== "23505") return fail(error) as any;
   }
   return { ok: false, error: "Não foi possível gerar um endereço para a obra." };

@@ -8,6 +8,8 @@ import { Slab } from "../ui";
 import { useToast } from "../Toast";
 import { createWork } from "@/app/actions";
 import { brl, CAT, parseMoney } from "@/lib/format";
+import { PrintSupport, printFits } from "../prints/PrintSupport";
+import type { PrintProduct, PrintSize } from "@/lib/prints";
 
 /* Cadastro de obra pensado para ser rápido: foto, título, técnica, tamanho e preço.
    O resto fica em "mais detalhes", opcional. Prints já ficam encaminhados com a própria foto. */
@@ -19,7 +21,7 @@ const YEAR = new Date().getFullYear();
 // tamanho mínimo da foto para o menor print (A4 a 300 dpi): 3508 × 2480 px
 const PRINT_MIN: [number, number] = [3508, 2480];
 
-export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
+export function NewWorkForm({ userId, pct, catalog }: { userId: string; pct: number; catalog?: { products: PrintProduct[]; sizes: PrintSize[]; avail: string[] | null } }) {
   const router = useRouter(); const toast = useToast(); const [pending, start] = useTransition();
   const [v, setV] = useState({ title: "", medium: "", cat: "painting", h: "", w: "", price: "", year: String(YEAR), desc: "", edition: "", repro: false, inc: true, depth: "", weight: "", prints: true, orig: true });
   const [err, setErr] = useState<Record<string, string>>({}); const [status, setStatus] = useState("");
@@ -28,7 +30,8 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
   const on = (k: string) => (e: any) => setV({ ...v, [k]: e.target.value });
   const price = parseMoney(v.price);
   const printOk = !!photo && /^image\/(jpeg|png)$/.test(photo.file.type) && photo.file.size <= 50 * 1048576
-    && Math.max(photo.ow, photo.oh) >= PRINT_MIN[0] && Math.min(photo.ow, photo.oh) >= PRINT_MIN[1];
+    && (catalog ? printFits(catalog.products, catalog.sizes, catalog.avail, { w: photo.ow, h: photo.oh }) > 0
+      : Math.max(photo.ow, photo.oh) >= PRINT_MIN[0] && Math.min(photo.ow, photo.oh) >= PRINT_MIN[1]);
 
   const [pv, setPv] = useState(v);
   useEffect(() => { const t = setTimeout(() => setPv(v), 300); return () => clearTimeout(t); }, [v]);
@@ -61,7 +64,7 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
     if (!(+v.h >= 5 && +v.h <= 600)) e.h = "Entre 5 e 600 cm.";
     if (!(+v.w >= 5 && +v.w <= 600)) e.w = "Entre 5 e 600 cm.";
     if (v.orig && !(price >= 1)) e.price = "Informe o preço do original.";
-    if (!v.orig && !printOk) e.photo = `Pra vender só prints, a foto precisa de pelo menos ${PRINT_MIN[0]} × ${PRINT_MIN[1]} px em JPG ou PNG.`;
+    if (!v.orig && !printOk) e.photo = "Pra vender só prints, a foto precisa servir pra pelo menos um tamanho (veja a lista abaixo), em JPG ou PNG.";
     if (!(+v.year >= 1950 && +v.year <= YEAR)) e.year = `Entre 1950 e ${YEAR}.`;
     setErr(e);
     if (Object.keys(e).length) { setStatus("Falta pouco: confira os campos marcados."); document.getElementById(e.photo ? "f-photo" : "i-" + Object.keys(e)[0])?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
@@ -124,6 +127,7 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
               <button type="button" aria-pressed={v.orig} onClick={() => setV({ ...v, orig: true })}>O original (e prints, se quiser)</button>
               <button type="button" aria-pressed={!v.orig} onClick={() => setV({ ...v, orig: false })}>Só prints</button></div>
             {!v.orig && <p className="hint">O original fica com você. A obra aparece na galeria com a etiqueta <b>Só print</b>, e a foto vira o arquivo de impressão.</p>}
+            {!v.orig && catalog && <PrintSupport products={catalog.products} sizes={catalog.sizes} avail={catalog.avail} dims={photo ? { w: photo.ow, h: photo.oh } : null} />}
           </div>
 
           {v.orig && <Field name="price" label="Preço do original (com frete)" placeholder="R$ 0" inputMode="numeric" aside={price ? `Você recebe ${brl(price - Math.round((price * pct) / 100))}` : ""}
@@ -132,7 +136,8 @@ export function NewWorkForm({ userId, pct }: { userId: string; pct: number }) {
           {!v.repro && v.orig && <label className="check nw-prints"><input type="checkbox" checked={v.prints} onChange={(e) => setV({ ...v, prints: e.target.checked })} />
             <span><b>Também quero vender prints desta obra.</b> {!photo ? "A foto que você enviar vira o arquivo de impressão." : printOk
               ? "Sua foto tem qualidade pra impressão. Depois da aprovação, os prints ficam prontos: é só conferir os valores e autorizar."
-              : `Pra imprimir, a foto precisa de pelo menos ${PRINT_MIN[0]} × ${PRINT_MIN[1]} px em JPG ou PNG. Pode seguir assim: depois da aprovação você envia o arquivo maior.`}</span></label>}
+              : "A foto não serve pra nenhum tamanho de print (pequena ou não é JPG/PNG). Pode seguir assim: depois da aprovação você envia o arquivo maior."}</span></label>}
+          {!v.repro && v.orig && v.prints && catalog && <PrintSupport products={catalog.products} sizes={catalog.sizes} avail={catalog.avail} dims={photo ? { w: photo.ow, h: photo.oh } : null} />}
 
           <details className="nw-more">
             <summary className="lab">Mais detalhes (opcional)</summary>

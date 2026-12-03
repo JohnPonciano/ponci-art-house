@@ -94,3 +94,7 @@ insert into net._http_response(id, status_code, content) select supplier_check_r
 select public._printile_collect();
 select pg_temp.confere((select status = 'delivered' and delivered_at is not null from public.print_orders where id = current_setting('t.po')::uuid), 'entregue');
 select pg_temp.confere(not has_function_privilege('anon', 'public._printile_send(uuid)', 'execute') and not has_function_privilege('authenticated', 'public._printile_key()', 'execute'), 'envio e chave fora da API');
+select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
+set role authenticated;
+select pg_temp.confere((select from_cents = (select min(price_cents) from public.work_print_options('00000000-0000-0000-0000-0000000a0d01')) from public.print_min_prices() where work_id = '00000000-0000-0000-0000-0000000a0d01'), 'galeria recebe o menor preço de print da obra');
+reset role;

@@ -64,6 +64,8 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
             <h1 className="d-title">{a.title}</h1>
             <p className="ob-by"><Link href={`/colecionador/artistas/${ar.member_code}`}>{ar.display_name}</Link>, {a.year}</p>
             <p className="ob-line">{a.medium} · {dims(a)}</p>
+            <p className="ob-prices">{!po && <span><span className="tag t-orig">Original</span> {a.status === "published" ? brl(a.price) : a.status === "sold" ? "vendido" : "reservado"}</span>}
+              {prints.length > 0 && <span><span className="tag t-print">Print</span> a partir de {brlCents(Math.min(...prints.map((x) => x.price_cents)))}</span>}</p>
           </header>
           <section className="ob-buy" aria-label="Aquisição">
           {prints.length > 0 && !adm && po ? <BuyerPrints options={prints} artist={ar.display_name} workId={a.id} art={a} demo={demoWork} canBuy={canBuyPrint} />

@@ -16,7 +16,7 @@ export type Work = {
   id: string; slug: string; no: number; title: string; year: number; cat: string; medium: string; h: number; w: number;
   edition: string | null; price: number; description: string[]; status: string; gen: any; image_path: string | null;
   img_w: number | null; img_h: number | null; created_at: string; artist_id: string; reproduction?: boolean;
-  curation_note?: string | null; changes_requested_at?: string | null; depth_cm?: number | null; weight_kg?: number | null; ship_included?: boolean; prints?: boolean;
+  curation_note?: string | null; changes_requested_at?: string | null; depth_cm?: number | null; weight_kg?: number | null; ship_included?: boolean; prints?: boolean; print_from?: number | null;
   original_for_sale?: boolean; hidden_at?: string | null; archived_at?: string | null; prints_wanted?: boolean; print_master_path?: string | null; print_master_w?: number | null; print_master_h?: number | null;
   artist?: { id: string; display_name: string; city: string; practice: string; bio: string; member_code?: string; accepts_offers?: boolean };
 };
@@ -57,13 +57,14 @@ export async function workBySlug(slug: string): Promise<Work | null> {
 export async function catalogue(): Promise<Work[]> {
   const sb = await createClient();
   // obras com prints à venda continuam no acervo mesmo com o original vendido (sem a migração de prints: lista vazia)
-  const po = await sb.from("print_offers").select("work_id").eq("status", "active");
+  const [po, mp] = await Promise.all([sb.from("print_offers").select("work_id").eq("status", "active"), sb.rpc("print_min_prices")]);
   const withPrints = new Set(((po.data as any[]) || []).map((r) => r.work_id as string));
+  const from = new Map(((mp.data as any[]) || []).map((r) => [r.work_id as string, r.from_cents as number]));
   let q = sb.from("works").select(`${WORK_COLS},${ARTIST}`).is("hidden_at", null).order("created_at", { ascending: false });
   // original comprado (aguardando pagamento) ou vendido sai da galeria; se tiver print à venda, fica como "apenas print"
   q = withPrints.size ? q.or(`status.eq.published,and(status.in.(reserved,sold),id.in.(${[...withPrints].join(",")}))`) : q.eq("status", "published");
   const { data } = await q;
-  return ((data as any) || []).map((w: any) => ({ ...w, artist: one(w.artist), prints: withPrints.has(w.id) }));
+  return ((data as any) || []).map((w: any) => ({ ...w, artist: one(w.artist), prints: withPrints.has(w.id), print_from: from.get(w.id) ?? null }));
 }
 export async function artists() {
   const sb = await createClient();

@@ -4,7 +4,7 @@ import { ArtImage } from "./ArtImage";
 import { Icon } from "./Icon";
 import { FavButton } from "./area-client";
 import { Rail } from "./GalleryClient";
-import { brl, catNo, dims, CAT, printOnly } from "@/lib/format";
+import { brl, brlCents, catNo, dims, CAT, printOnly } from "@/lib/format";
 import type { Work } from "@/lib/data";
 import { KindBadges } from "./ui";
 
@@ -20,7 +20,9 @@ export function GalleryCard({ a, fav, size = "m" }: { a: Work; fav?: boolean; si
           <h3 className="g-title">{a.title}</h3>
           <span className="g-artist">{a.artist?.display_name}</span>
           <span className="g-meta">{a.medium} · {dims(a)}</span>
-          <span className="g-price">{po ? (a.prints ? "Prints à venda" : "Prints em breve") : a.status === "published" ? brl(a.price) : a.prints ? "Apenas print disponível" : a.status === "sold" ? "Vendida" : "Indisponível no momento"}</span>
+          <span className="g-price">{po ? (a.print_from ? <>Print <b>a partir de {brlCents(a.print_from)}</b></> : "Prints em breve")
+            : a.status === "published" ? <>Original <b>{brl(a.price)}</b></> : a.prints ? "Original vendido" : a.status === "sold" ? "Vendida" : "Indisponível no momento"}
+            {!po && a.print_from ? <small>Print a partir de {brlCents(a.print_from)}</small> : null}</span>
         </div>
       </Link>
       {fav != null && <FavButton workId={a.id} on={fav} title={a.title} />}

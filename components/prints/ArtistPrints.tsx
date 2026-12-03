@@ -17,11 +17,13 @@ const STATUS = { draft: ["Rascunho", "t-open"], active: ["À venda", "t-pub"], p
 
 /** Configuração de prints de uma obra aprovada: edição, papéis e tamanhos, remuneração, arquivo-mestre e autorização. */
 /* valores sugeridos para a artista por tamanho (ela pode mudar); fora da tabela, cresce com a área */
-const SUGGEST: Record<string, number> = { A4: 4000, A3: 6000, A2: 10000, "50 × 70": 14000 };
+const SUGGEST: Record<string, number> = { A4: 4000, A3: 6000, A2: 10000, "50 × 70": 14000,
+  "15 × 20": 2000, "20 × 30": 3000, "30 × 30": 3500, "30 × 40": 4000, "40 × 40": 5000, "40 × 60": 6000, "60 × 60": 8000, "60 × 90": 10000 };
+const GROUP = { fineart: ["Fine art", "Papel de algodão de museu. Pode ser assinado por você."], quadro: ["Quadros e pôsteres", "Prontos para pendurar, impressos e enviados direto ao comprador pela gráfica. Sem assinatura."] } as const;
 const suggest = (z: PrintSize) => SUGGEST[z.label] ?? Math.round((4000 * Math.pow((z.w_cm * z.h_cm) / 623.7, 0.6)) / 500) * 500;
 
-export function ArtistPrints({ workId, userId, products, sizes, rulesReady, saved, prefill = null, wanted = false }: {
-  workId: string; userId: string; products: PrintProduct[]; sizes: PrintSize[]; rulesReady: boolean;
+export function ArtistPrints({ workId, userId, products, sizes, rulesReady, saved, prefill = null, wanted = false, avail = null, aspect = null }: {
+  workId: string; userId: string; products: PrintProduct[]; sizes: PrintSize[]; rulesReady: boolean; avail?: string[] | null; aspect?: number | null;
   saved: { offer: PrintOffer; sizes: PrintOfferSize[] } | null;
   prefill?: { path: string; w: number; h: number } | null; wanted?: boolean;
 }) {
@@ -29,9 +31,17 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
   const o = saved?.offer;
   const [ed, setEd] = useState({ edition: o?.edition || "open", max: o?.edition_max ? String(o.edition_max) : "", signed: !!o?.signed, numbered: !!o?.numbered });
   const money = (c: number) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
-  const [pick, setPick] = useState<Record<string, string>>(() => saved?.sizes.length
-    ? Object.fromEntries(saved.sizes.map((s) => [key(s.product_id, s.size_id), money(s.artist_fee_cents)]))
-    : products[0] ? Object.fromEntries(sizes.map((z) => [key(products[0].id, z.id), money(suggest(z))])) : {});
+  // formato da obra (do arquivo-mestre, senão da foto): quadros só nos tamanhos com a mesma proporção, para não cortar
+  const ratioOf = (w?: number | null, h?: number | null) => (w && h ? Math.min(w, h) / Math.max(w, h) : null);
+  const firstRatio = ratioOf(o?.master_w, o?.master_h) ?? ratioOf(prefill?.w, prefill?.h) ?? (aspect ? Math.min(aspect, 1 / aspect) : null);
+  const sizesFor = (p: PrintProduct, ratio: number | null) => sizes.filter((z) => (!avail || avail.includes(key(p.id, z.id)))
+    && (!p.aspect_strict || (ratio != null && Math.abs(ratio - Math.min(z.w_cm, z.h_cm) / Math.max(z.w_cm, z.h_cm)) <= 0.03 * Math.min(z.w_cm, z.h_cm) / Math.max(z.w_cm, z.h_cm))));
+  const [pick, setPick] = useState<Record<string, string>>(() => {
+    if (saved?.sizes.length) return Object.fromEntries(saved.sizes.map((s) => [key(s.product_id, s.size_id), money(s.artist_fee_cents)]));
+    // sugestão: o primeiro papel fine art e os dois primeiros quadros, em todos os tamanhos que servem
+    const fa = products.filter((p) => (p.kind || "fineart") === "fineart").slice(0, 1), qd = products.filter((p) => p.kind === "quadro").slice(0, 2);
+    return Object.fromEntries([...fa, ...qd].flatMap((p) => sizesFor(p, firstRatio).map((z) => [key(p.id, z.id), money(suggest(z))])));
+  });
   const [fee, setFee] = useState(() => (saved?.sizes[0] ? money(saved.sizes[0].artist_fee_cents) : ""));
   // sem oferta salva: começa com um valor sugerido por tamanho (A4 menor, 50×70 maior)
   const [custom, setCustom] = useState(() => !saved?.sizes.length || new Set(saved.sizes.map((s) => s.artist_fee_cents)).size > 1);
@@ -44,6 +54,8 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
   const ready = !o && wanted && !!prefill;   // tudo encaminhado no cadastro: só conferir e autorizar
   const locked = (o?.sold_count || 0) > 0;
   const dpi = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p.min_dpi])), [products]);
+  const ratio = ratioOf(master?.w, master?.h) ?? firstRatio;
+  const visible = new Set(products.flatMap((p) => sizesFor(p, ratio).map((z) => key(p.id, z.id))));
 
   // prévia de preço por linha marcada (espera o artista parar de digitar)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -80,7 +92,7 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
     setMaster({ path, ...d, name: f.name });
   }
 
-  const chosen = Object.keys(pick);
+  const chosen = Object.keys(pick).filter((k) => visible.has(k));
   const save = (thenPreview: boolean) => start(async () => {
     const sizesArg = chosen.map((k) => { const [product, size] = k.split("|"); return { product, size, fee_cents: parseCents(eff(k)) || 0 }; });
     const r = await P.savePrintOffer({ work: workId, edition: ed.edition as "open" | "limited", max: ed.max ? +ed.max : null, signed: ed.signed, numbered: ed.numbered, sizes: sizesArg,
@@ -131,19 +143,23 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
       </fieldset>
 
       <fieldset className="pr-box" disabled={pending}>
-        <legend className="lab">03 · Papéis e tamanhos</legend>
-        {products.map((p) => (
+        <legend className="lab">03 · Papéis, quadros e tamanhos</legend>
+        {(["fineart", "quadro"] as const).filter((g) => products.some((p) => (p.kind || "fineart") === g)).map((g) => <div key={g} className="pr-group">
+        {products.some((p) => p.kind === "quadro") && <p className="pr-gname"><b>{GROUP[g][0]}</b><span className="hint">{GROUP[g][1]}</span></p>}
+        {g === "quadro" && products.filter((p) => p.kind === "quadro").every((p) => !sizesFor(p, ratio).length) && <p className="hint">
+          {ratio == null ? "Envie o arquivo para ver os tamanhos de quadro que servem nesta obra." : "Nenhum tamanho de quadro tem o formato desta obra, então ela sairia cortada. Fica só no fine art."}</p>}
+        {products.filter((p) => (p.kind || "fineart") === g && sizesFor(p, ratio).length > 0).map((p) => (
           <div key={p.id} className="pr-prod">
-            <p className="pr-pname"><b>{p.name}</b>{[p.paper, p.finish].filter(Boolean).join(" · ")}{p.description && <small>{p.description}</small>}</p>
-            {sizes.some((z) => !(key(p.id, z.id) in pick)) && <button type="button" className="linkbtn pr-all" onClick={() => {
-              const n = { ...pick }; const first = sizes.map((z) => n[key(p.id, z.id)]).find(Boolean) || "";
-              sizes.forEach((z) => { if (!(key(p.id, z.id) in n)) n[key(p.id, z.id)] = first; }); setPick(n);
-            }}>Marcar todos os tamanhos deste papel</button>}
-            <ul className="pr-sizes">{sizes.map((z) => {
+            <p className="pr-pname"><b>{p.name}</b>{[p.paper, p.finish].filter(Boolean).join(" · ")}{p.colors?.length ? ` · moldura ${p.colors.join(", ").toLowerCase()} (o comprador escolhe)` : ""}{p.description && <small>{p.description}</small>}</p>
+            {sizesFor(p, ratio).some((z) => !(key(p.id, z.id) in pick)) && <button type="button" className="linkbtn pr-all" onClick={() => {
+              const n = { ...pick };
+              sizesFor(p, ratio).forEach((z) => { if (!(key(p.id, z.id) in n)) n[key(p.id, z.id)] = money(suggest(z)); }); setPick(n);
+            }}>Marcar todos os tamanhos</button>}
+            <ul className="pr-sizes">{sizesFor(p, ratio).map((z) => {
               const k = key(p.id, z.id), on = k in pick, q = quotes[k], need = masterPxNeeded(z.w_cm, z.h_cm, dpi[p.id]);
               return (
                 <li key={z.id} className={on ? "on" : ""}>
-                  <label className="check"><input type="checkbox" checked={on} onChange={(e) => { const n = { ...pick }; if (e.target.checked) n[k] = ""; else delete n[k]; setPick(n); }} />
+                  <label className="check"><input type="checkbox" checked={on} onChange={(e) => { const n = { ...pick }; if (e.target.checked) n[k] = money(suggest(z)); else delete n[k]; setPick(n); }} />
                     <span><b>{z.label}</b> {cm(z.w_cm)} × {cm(z.h_cm)} cm</span></label>
                   {on && <>
                     {custom ? <label className="field pr-fee"><span className="lab">Você recebe neste tamanho</span><input inputMode="decimal" value={pick[k]} placeholder="R$ 0,00" onChange={(e) => setPick({ ...pick, [k]: e.target.value })} /></label>
@@ -164,6 +180,7 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
                 </li>);
             })}</ul>
           </div>))}
+        </div>)}
       </fieldset>
 
       <details className="pr-box pr-more" open={ed.edition === "limited" || ed.signed}>
@@ -177,7 +194,7 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
         {ed.edition === "limited" && <label className="field" style={{ maxWidth: 220 }}><span className="lab">Tiragem máxima</span>
           <input inputMode="numeric" value={ed.max} disabled={locked} onChange={(e) => setEd({ ...ed, max: e.target.value.replace(/\D/g, "").slice(0, 4) })} placeholder="Ex.: 30" /></label>}
         <label className="check"><input type="checkbox" checked={ed.signed} disabled={locked} onChange={(e) => setEd({ ...ed, signed: e.target.checked })} />
-          <span><b>Assinado por mim.</b> A gráfica envia cada exemplar para você assinar e despachar ao comprador, com rastreio.</span></label>
+          <span><b>Assinado por mim.</b> A gráfica envia cada exemplar fine art para você assinar e despachar ao comprador, com rastreio. Quadros e pôsteres vão direto, sem assinatura.</span></label>
         {ed.edition === "limited" && <label className="check"><input type="checkbox" checked={ed.numbered} disabled={locked} onChange={(e) => setEd({ ...ed, numbered: e.target.checked, signed: e.target.checked || ed.signed })} />
           <span><b>Numerado</b> (ex.: 3/30). A PONCI controla a numeração.</span></label>}
         </fieldset>

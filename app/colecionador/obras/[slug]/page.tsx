@@ -66,8 +66,8 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
             <p className="ob-line">{a.medium} · {dims(a)}</p>
           </header>
           <section className="ob-buy" aria-label="Aquisição">
-          {prints.length > 0 && !adm && po ? <BuyerPrints options={prints} artist={ar.display_name} workId={a.id} demo={demoWork} canBuy={canBuyPrint} />
-          : prints.length > 0 && !adm ? <BuyModes original={originalBuy} print={<BuyerPrints options={prints} artist={ar.display_name} workId={a.id} demo={demoWork} canBuy={canBuyPrint} />}
+          {prints.length > 0 && !adm && po ? <BuyerPrints options={prints} artist={ar.display_name} workId={a.id} art={a} demo={demoWork} canBuy={canBuyPrint} />
+          : prints.length > 0 && !adm ? <BuyModes original={originalBuy} print={<BuyerPrints options={prints} artist={ar.display_name} workId={a.id} art={a} demo={demoWork} canBuy={canBuyPrint} />}
             initial={a.status === "published" || myOrder ? "original" : "print"}
             originalLabel={myOrder ? "Reservada para você" : a.status === "published" ? `Peça única · ${brl(a.price)}` : a.status === "sold" ? "Vendida" : "Reservada"}
             printLabel={`A partir de ${brlCents(Math.min(...prints.map((x) => x.price_cents)))}`} /> : originalBuy}

@@ -45,6 +45,23 @@ export const adminCostAdd = async (v: { supplier: string; product: string; size:
 export const adminCostEnd = async (id: string) => rpc("admin_print_cost_end", { p_cost: id });
 export const adminPauseOffer = async (id: string, reason: string) => rpc("admin_pause_print_offer", { p_offer: id, p_reason: reason });
 export const adminReleaseOffer = async (id: string) => rpc("admin_release_print_offer", { p_offer: id });
+/* Printile (quadros): chave no cofre, reenvio e consulta de status */
+export async function adminPrintileConnect(key: string): Promise<Result<{ label: string; sent: number }>> {
+  const k = key.trim();
+  if (!/^prtl_[A-Za-z0-9_]{10,}$/.test(k)) return { ok: false, error: "Cole a chave inteira da Printile (começa com prtl_)." };
+  try {
+    const r = await fetch("https://printile.me/api/public/v1/me", { headers: { Authorization: `Bearer ${k}` }, cache: "no-store" });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok) return { ok: false, error: "A Printile não aceitou esta chave. Gere outra em Integrações → API e webhooks." };
+    const d = j?.data || j; const caps = d?.capabilities || {};
+    if (caps.orders === false) return { ok: false, error: "O plano desta conta da Printile não libera pedidos pela API." };
+    const label = [d?.name || d?.slug, d?.plan?.id ? `plano ${d.plan.id}` : ""].filter(Boolean).join(" · ") || "Printile";
+    const s = await rpc("admin_printile_set_key", { p_key: k, p_label: label });
+    return s.ok ? { ok: true, data: { label, sent: (s.data as number) || 0 } } : (s as any);
+  } catch { return { ok: false, error: "Não consegui falar com a Printile agora. Tente de novo." }; }
+}
+export const adminPrintileResend = async (id: string) => rpc("admin_printile_resend", { p_order: id });
+export const adminPrintileCheck = async (id: string) => rpc("admin_printile_check", { p_order: id });
 
 /* ---------- pedidos de print ---------- */
 import { getMe } from "@/lib/supabase/server";

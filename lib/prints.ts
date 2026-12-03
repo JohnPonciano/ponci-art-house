@@ -2,7 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 /* Prints sob demanda. Todas as leituras toleram a migração ainda não aplicada (devolvem vazio). */
-export type PrintProduct = { id: string; name: string; paper: string; finish: string; description: string; min_dpi: number; active: boolean };
+export type PrintProduct = { id: string; name: string; paper: string; finish: string; description: string; min_dpi: number; active: boolean;
+  kind?: "fineart" | "quadro"; frame?: "none" | "tradicional" | "tradicional_vidro"; colors?: string[]; signable?: boolean; aspect_strict?: boolean; sort?: number };
 export type PrintSize = { id: string; label: string; w_cm: number; h_cm: number; active: boolean };
 export type PrintOffer = {
   id: string; work_id: string; status: "draft" | "active" | "paused"; edition: "open" | "limited"; edition_max: number | null;
@@ -13,19 +14,24 @@ export type PrintOfferSize = { product_id: string; size_id: string; artist_fee_c
 export type PrintOption = {
   offer_id: string; edition: "open" | "limited"; edition_max: number | null; remaining: number | null; signed: boolean; numbered: boolean;
   product_id: string; product_name: string; paper: string; finish: string; size_id: string; label: string; w_cm: number; h_cm: number; price_cents: number;
+  kind?: "fineart" | "quadro"; frame?: "none" | "tradicional" | "tradicional_vidro"; colors?: string[]; sort?: number;
 };
 
 /** Catálogo ativo e se as regras de print estão completas (sem isso, nada publica). */
 export async function printCatalog() {
   const sb = await createClient();
-  const [p, s, c] = await Promise.all([
+  const [p, s, c, av] = await Promise.all([
     sb.from("print_products").select("*").eq("active", true).order("name"),
     sb.from("print_sizes").select("*").eq("active", true).order("w_cm"),
     sb.rpc("commerce_current"),
+    sb.rpc("print_product_sizes"),
   ]);
   const st: any = c.data;
   const rulesReady = !!st && st.print_commission_pct != null && st.payment_fee_pct != null && st.tax_pct != null;
-  return { ready: !p.error, products: (p.data as PrintProduct[]) || [], sizes: ((s.data as PrintSize[]) || []).map((z) => ({ ...z, w_cm: Number(z.w_cm), h_cm: Number(z.h_cm) })), rulesReady };
+  // quais tamanhos cada papel/quadro tem de verdade (com custo vigente); sem a função, todos
+  const avail = av.error ? null : ((av.data as { product_id: string; size_id: string }[]) || []).map((r) => `${r.product_id}|${r.size_id}`);
+  const products = ((p.data as PrintProduct[]) || []).sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100) || a.name.localeCompare(b.name));
+  return { ready: !p.error, products, sizes: ((s.data as PrintSize[]) || []).map((z) => ({ ...z, w_cm: Number(z.w_cm), h_cm: Number(z.h_cm) })).sort((a, b) => a.w_cm * a.h_cm - b.w_cm * b.h_cm), rulesReady, avail };
 }
 
 /** Oferta de print do artista para a obra (com os tamanhos escolhidos). */
@@ -80,7 +86,7 @@ export type PrintOrder = {
   edition: "open" | "limited"; edition_max: number | null; edition_no: number | null; signed: boolean; numbered: boolean; status: PrintOrderStatus;
   carrier: string | null; tracking_code: string | null; expires_at: string; paid_at: string | null; shipped_at: string | null; delivered_at: string | null;
   cancelled_at: string | null; cancel_reason: string | null; payout_at: string | null; created_at: string; sent_to_supplier_at?: string | null; supplier_ref?: string | null;
-  ship_to: Record<string, string> | null; checkout_id?: string | null; work?: { title: string; slug: string; image_path: string | null; artist?: { display_name: string; member_code: string } | null } | null;
+  ship_to: Record<string, string> | null; checkout_id?: string | null; frame_color?: string | null; supplier_api?: string | null; supplier_status?: string | null; supplier_error?: string | null; supplier_order_id?: string | null; work?: { title: string; slug: string; image_path: string | null; artist?: { display_name: string; member_code: string } | null } | null;
 };
 const one = (x: any) => (Array.isArray(x) ? x[0] : x) ?? null;
 

@@ -6,7 +6,7 @@ import { Scale, type ScalePaper } from "./Scale";
 let current: ScalePaper | null = null;
 const subs = new Set<() => void>();
 export function setScalePaper(p: ScalePaper | null) {
-  if (current?.w === p?.w && current?.h === p?.h && current?.label === p?.label) return;
+  if (current?.w === p?.w && current?.h === p?.h && current?.label === p?.label && current?.frame === p?.frame && current?.color === p?.color) return;
   current = p; subs.forEach((f) => f());
 }
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };

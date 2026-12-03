@@ -66,3 +66,7 @@ export const cm = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",
 export const printOnly = (a: { original_for_sale?: boolean | null }) => a.original_for_sale === false;
 /** O original pode ser comprado agora. */
 export const originalOnSale = (a: { status?: string; original_for_sale?: boolean | null }) => a.status === "published" && !printOnly(a);
+
+/** Cores de moldura dos quadros (para a prévia; o nome é o que vai para a gráfica). */
+export const FRAME_HEX: Record<string, string> = { Preta: "#1d1c1a", Branca: "#f4f2ed", Natural: "#c9a477", Marrom: "#6b4a32" };
+export const frameHex = (c?: string | null) => (c && FRAME_HEX[c]) || "#1d1c1a";

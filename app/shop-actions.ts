@@ -14,8 +14,8 @@ async function rpc(fn: string, args: Record<string, unknown>, revalidate = true)
 }
 async function site() { const h = await headers(); return `https://${h.get("x-forwarded-host") || h.get("host") || "ponci.art"}`; }
 
-export const cartAdd = async (kind: "original" | "print", work: string, product?: string, size?: string) =>
-  rpc("cart_add", { p_kind: kind, p_work: work, p_product: product ?? null, p_size: size ?? null });
+export const cartAdd = async (kind: "original" | "print", work: string, product?: string, size?: string, color?: string | null) =>
+  rpc("cart_add", { p_kind: kind, p_work: work, p_product: product ?? null, p_size: size ?? null, p_color: color ?? null });
 export async function cartRemove(id: string): Promise<Result> {
   const sb = await createClient();
   const { error } = await sb.from("cart_items").delete().eq("id", id);

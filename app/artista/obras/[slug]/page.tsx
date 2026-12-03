@@ -54,7 +54,7 @@ export default async function ObraArtista({ params }: { params: Promise<{ slug: 
       {a.status !== "review" && !a.reproduction && cat.ready && <section className="sub-sec" aria-labelledby="pr-t">
         <SecHead n="—" eyebrow="Reproduções autorizadas" title={<>Prints <em>{pr?.offer.status === "active" ? "à venda" : "sob demanda"}</em></>} id="pr-t" />
         <ArtistPrints workId={a.id} userId={me.id} products={cat.products} sizes={cat.sizes} rulesReady={cat.rulesReady} saved={pr}
-          prefill={a.print_master_path && a.print_master_w && a.print_master_h ? { path: a.print_master_path, w: a.print_master_w, h: a.print_master_h } : null} wanted={!!a.prints_wanted} />
+          prefill={a.print_master_path && a.print_master_w && a.print_master_h ? { path: a.print_master_path, w: a.print_master_w, h: a.print_master_h } : null} wanted={!!a.prints_wanted} avail={cat.avail} aspect={a.img_w && a.img_h ? a.img_w / a.img_h : a.w / a.h} />
       </section>}
     </div>
   );

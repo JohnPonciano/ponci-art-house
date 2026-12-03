@@ -29,13 +29,13 @@ export function PrintOrderCard({ o, side }: { o: PrintOrder & { buyer_city?: str
     <article className="po" id={o.ref}>
       <div className="po-top">
         <div>
-          <p className="po-tags"><span className="tag t-print">Print</span>{o.signed && <span className="tag t-pub">{o.numbered ? "Assinado e numerado" : "Assinado"}</span>}</p>
+          <p className="po-tags"><span className="tag t-print">{o.supplier_api === "printile" ? "Quadro" : "Print"}</span>{o.signed && <span className="tag t-pub">{o.numbered ? "Assinado e numerado" : "Assinado"}</span>}</p>
           <b className="po-t">{o.work?.slug && side === "buyer" ? <Link href={`/colecionador/obras/${o.work.slug}`}>{o.work.title}</Link> : o.work?.title || "Obra"}</b>
-          <span className="po-m">{side === "buyer" && o.work?.artist ? `${o.work.artist.display_name} · ` : ""}{o.product_name} · {o.size_label} ({cm(o.w_cm)} × {cm(o.h_cm)} cm) · {ex}</span>
+          <span className="po-m">{side === "buyer" && o.work?.artist ? `${o.work.artist.display_name} · ` : ""}{o.product_name}{o.frame_color ? ` · moldura ${o.frame_color.toLowerCase()}` : ""} · {o.size_label} ({cm(o.w_cm)} × {cm(o.h_cm)} cm) · {ex}</span>
           <span className="po-m">{o.ref} · {dateBR(o.created_at)}{side === "artist" && o.buyer_city ? ` · comprador de ${o.buyer_city}` : ""}</span>
         </div>
         <div className="price" style={{ textAlign: "right" }}>{side === "buyer" ? brlCents(o.price_cents) : brlCents(o.artist_fee_cents)}
-          <small>{side === "buyer" ? "+ frete" : o.payout_at ? `Repassado em ${dateBR(o.payout_at)}` : "Seu valor, depois da entrega"}</small></div>
+          <small>{side === "buyer" ? "frete grátis" : o.payout_at ? `Repassado em ${dateBR(o.payout_at)}` : "Seu valor, depois da entrega"}</small></div>
       </div>
       {off ? <p className="sale-alert off"><Icon n="info" />Pedido cancelado{o.cancel_reason ? `: ${o.cancel_reason}` : "."}</p>
         : <ol className="track po-track">{STEPS.map((s, i) => (

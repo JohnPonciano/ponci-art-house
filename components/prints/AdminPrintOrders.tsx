@@ -7,6 +7,8 @@ import { brlCents, cm, dateBR } from "@/lib/format";
 import * as P from "@/app/print-actions";
 
 const ST: Record<string, [string, string]> = { awaiting_payment: ["Aguardando pagamento", "t-open"], in_production: ["Em produção", "t-accepted"], shipped: ["A caminho", "t-countered"], delivered: ["Entregue", "t-pub"], cancelled: ["Cancelado", "t-closed"] };
+const PT: Record<string, string> = { synced: "Recebido, aguardando pagamento na Printile", pending: "Aguardando pagamento na Printile", paid: "Pago, entrando em produção", in_production: "Em produção",
+  preparado_para_envio: "Embalado, aguardando coleta", expedicao: "Embalando", shipped: "Despachado", delivered: "Entregue", cancelled: "Cancelado na Printile", failed: "Falha de pagamento na Printile", pausado: "Pausado (atendimento aberto)" };
 const addr = (a: any) => a ? `${a.name || a.legal_name}\n${a.street}, ${a.number || "s/n"}${a.complement ? ` · ${a.complement}` : ""}\n${a.district ? a.district + " · " : ""}${a.city}/${a.uf} · CEP ${a.cep}${a.phone ? `\nTel. ${a.phone}` : ""}` : "(endereço não cadastrado)";
 
 /** Um pedido de print no admin: mostra só o próximo passo. */
@@ -21,7 +23,7 @@ export function AdminPrintOrder({ o }: { o: any }) {
   const pay = `mailto:${o.buyer.email}?subject=${encodeURIComponent(`Pagamento do pedido ${o.ref}`)}&body=${encodeURIComponent(`Olá! Para o pedido ${o.ref} (${o.work?.title}, ${o.product_name} ${o.size_label}), o valor é ${brlCents(o.price_cents)} + frete.\n\n[dados de pagamento]\n\nAssim que o pagamento cair, o print entra em produção.\n\nPONCI`)}`;
   return (
     <li className="ig-item pa-order" style={{ display: "block" }}>
-      <p className="ig-meta"><span className={"tag " + ST[o.status][1]}>{ST[o.status][0]}</span><b>{o.ref}</b><span>{o.work?.title}</span><span>{o.product_name} · {o.size_label}</span>
+      <p className="ig-meta"><span className={"tag " + ST[o.status][1]}>{ST[o.status][0]}</span><b>{o.ref}</b><span>{o.work?.title}</span><span>{o.product_name} · {o.size_label}{o.frame_color ? ` · moldura ${o.frame_color.toLowerCase()}` : ""}</span>
         <span>{brlCents(o.price_cents)} · artista {brlCents(o.artist_fee_cents)}</span><span>{dateBR(o.created_at)}</span>
         {o.edition_no && <span>Exemplar {o.edition_no}/{o.edition_max}</span>}{o.signed && <span>Assinado</span>}</p>
       <p className="hint">Comprador {o.buyer.member_code} · {o.buyer.name} · {o.buyer.email} — artista {o.artist.display_name}{o.supplier ? ` — gráfica ${o.supplier.name}` : ""}</p>
@@ -33,7 +35,18 @@ export function AdminPrintOrder({ o }: { o: any }) {
           <button type="button" className="btn sm" disabled={pending} onClick={() => run(() => P.adminConfirmPrintPayment(o.id), "Pagamento confirmado. Numeração e avisos feitos.")}>Confirmar pagamento <Icon n="check" /></button>
           {new Date(o.expires_at) < new Date() && <span className="hint">Prazo de 48 h vencido.</span>}</>}
 
-        {o.status === "in_production" && <div className="pa-ordem">
+        {o.supplier_api === "printile" && ["in_production", "shipped", "delivered"].includes(o.status) && <div className="pa-ordem">
+          <p className="lab">Printile{o.supplier_ref ? ` · ${o.supplier_ref}` : ""}{o.sent_to_supplier_at ? ` · enviado em ${dateBR(o.sent_to_supplier_at)}` : ""}</p>
+          <p>{o.supplier_order_id ? (PT[o.supplier_status] || o.supplier_status || "Enviado") : o.supplier_req_id ? "Enviando para a Printile…" : "Ainda não está na Printile."}</p>
+          {o.supplier_error && <p className="sale-alert"><Icon n="info" />{o.supplier_error}</p>}
+          <span className="pa-acts">
+            {o.status === "in_production" && !o.supplier_order_id && !o.supplier_req_id && <button type="button" className="btn sm" disabled={pending} onClick={() => run(() => P.adminPrintileResend(o.id), "Pedido enviado para a Printile.")}>Enviar para a Printile <Icon n="right" /></button>}
+            {o.supplier_order_id && o.status !== "delivered" && <button type="button" className="btn sm ghost" disabled={pending} onClick={() => run(() => P.adminPrintileCheck(o.id), "Consultando a Printile. Atualize em alguns segundos.")}>Atualizar status</button>}
+            {o.supplier_order_id && <a className="linkbtn" href="https://printile.me/painel/pedidos" target="_blank" rel="noreferrer">Abrir painel da Printile</a>}
+          </span>
+        </div>}
+
+        {o.status === "in_production" && o.supplier_api !== "printile" && <div className="pa-ordem">
           <p className="lab">Ordem para a gráfica {o.sent_to_supplier_at ? `· enviada em ${dateBR(o.sent_to_supplier_at)}${o.supplier_ref ? ` (${o.supplier_ref})` : ""}` : ""}</p>
           <pre>{ordem}</pre>
           <span className="pa-acts">

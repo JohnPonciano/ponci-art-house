@@ -129,3 +129,21 @@ export function OfferModeration({ id, status, reason }: { id: string; status: st
       <button className="btn sm ocre" disabled={pending || r.trim().length < 5}>Pausar</button><button type="button" className="linkbtn" onClick={() => setAsk(false)}>Voltar</button></form>)
     : <button type="button" className="linkbtn" onClick={() => setAsk(true)}>Pausar</button>;
 }
+
+/** Conectar (ou trocar) a chave da API da Printile (quadros e pôsteres). Vai direto para o cofre do banco. */
+export function PrintileConnect({ connected, label }: { connected: boolean; label?: string | null }) {
+  const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
+  const [open, setOpen] = useState(!connected); const [k, setK] = useState("");
+  if (!open) return <span className="pa-acts"><span className="tag t-pub">Conectada</span><span className="hint">{label}</span><button type="button" className="btn sm ghost" onClick={() => setOpen(true)}>Trocar chave</button></span>;
+  return (
+    <form className="ig-connect" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await P.adminPrintileConnect(k); toast(r.ok ? `Printile conectada: ${r.data!.label}${r.data!.sent ? ` · ${r.data!.sent} pedido(s) enviado(s)` : ""}` : r.error!); if (r.ok) { setK(""); setOpen(false); router.refresh(); } }); }}>
+      <label className="lab" htmlFor="pt-key">Chave da API da Printile (começa com prtl_)</label>
+      <input id="pt-key" type="password" autoComplete="off" spellCheck={false} value={k} onChange={(e) => setK(e.target.value)} placeholder="prtl_live_…" />
+      <span style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        <button className="btn sm" type="submit" disabled={pending || k.trim().length < 15}>{pending ? "Conferindo com a Printile…" : <>Conectar <Icon n="check" /></>}</button>
+        {connected && <button type="button" className="linkbtn" onClick={() => setOpen(false)}>Cancelar</button>}
+      </span>
+      <p className="hint">Onde achar: painel da Printile → Integrações → API e webhooks → criar chave. A PONCI confere a chave antes de salvar; ela fica criptografada no cofre do banco. Para os pedidos serem pagos sozinhos, deixe um cartão com cobrança automática no painel da Printile.</p>
+    </form>
+  );
+}

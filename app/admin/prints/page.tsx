@@ -3,7 +3,7 @@ import { PageHead, Empty } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { adminPrintData } from "@/lib/prints";
 import { brlCents, cm, dateBR } from "@/lib/format";
-import { CostForm, CostEnd, EditToggle, NewToggle, OfferModeration } from "@/components/admin-prints";
+import { CostForm, CostEnd, EditToggle, NewToggle, OfferModeration, PrintileConnect } from "@/components/admin-prints";
 
 export const metadata = { title: "Catálogo de prints" };
 const ST: Record<string, [string, string]> = { draft: ["Rascunho", "t-open"], active: ["À venda", "t-pub"], paused: ["Pausado", "t-closed"] };
@@ -23,6 +23,14 @@ export default async function Prints() {
         intro="Gráficas homologadas, papéis, tamanhos e custos reais. O artista escolhe papel, tamanho e quanto quer receber; o preço sai das regras comerciais. Nada aqui vem preenchido." />
       {missing.length > 0 && <p className="sale-alert" style={{ marginTop: 24 }}><Icon n="info" />Para artistas poderem publicar prints, falta cadastrar: {missing.join(", ")}.
         {!d.rulesReady && <> Defina comissão, taxa de pagamento e impostos dos prints em <Link href="/admin/regras">Regras comerciais</Link>.</>}</p>}
+
+      {(() => { const pt = d.suppliers.find((x: any) => x.api === "printile") as any; return pt ? (
+      <section className="pa-sec" aria-labelledby="pa-pt">
+        <div className="ig-head"><h2 className="lab" id="pa-pt">Printile · quadros e pôsteres</h2></div>
+        <p className="hint" style={{ margin: "0 0 12px" }}>Pedido pago de quadro ou pôster vai sozinho para a Printile, que imprime, emoldura e envia direto ao comprador. Status e rastreio voltam sozinhos.
+          Para receber os avisos na hora, cadastre no painel da Printile o webhook <code>https://ponci.art/api/printile/webhook</code> (sem ele, o site confere a cada 2 h).</p>
+        <PrintileConnect connected={!!pt.api_connected_at} label={pt.api_label} />
+      </section>) : null; })()}
 
       <section className="pa-sec" aria-labelledby="pa-of">
         <div className="ig-head"><h2 className="lab" id="pa-of">Ofertas dos artistas</h2></div>

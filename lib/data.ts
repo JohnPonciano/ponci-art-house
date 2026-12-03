@@ -17,7 +17,7 @@ export type Work = {
   edition: string | null; price: number; description: string[]; status: string; gen: any; image_path: string | null;
   img_w: number | null; img_h: number | null; created_at: string; artist_id: string; reproduction?: boolean;
   curation_note?: string | null; changes_requested_at?: string | null; depth_cm?: number | null; weight_kg?: number | null; ship_included?: boolean; prints?: boolean;
-  original_for_sale?: boolean; prints_wanted?: boolean; print_master_path?: string | null; print_master_w?: number | null; print_master_h?: number | null;
+  original_for_sale?: boolean; hidden_at?: string | null; archived_at?: string | null; prints_wanted?: boolean; print_master_path?: string | null; print_master_w?: number | null; print_master_h?: number | null;
   artist?: { id: string; display_name: string; city: string; practice: string; bio: string; member_code?: string; accepts_offers?: boolean };
 };
 export type PEvent = { id: number; actor: string; kind: string; amount: number | null; msg: string; created_at: string };
@@ -59,7 +59,7 @@ export async function catalogue(): Promise<Work[]> {
   // obras com prints à venda continuam no acervo mesmo com o original vendido (sem a migração de prints: lista vazia)
   const po = await sb.from("print_offers").select("work_id").eq("status", "active");
   const withPrints = new Set(((po.data as any[]) || []).map((r) => r.work_id as string));
-  let q = sb.from("works").select(`${WORK_COLS},${ARTIST}`).order("created_at", { ascending: false });
+  let q = sb.from("works").select(`${WORK_COLS},${ARTIST}`).is("hidden_at", null).order("created_at", { ascending: false });
   // original comprado (aguardando pagamento) ou vendido sai da galeria; se tiver print à venda, fica como "apenas print"
   q = withPrints.size ? q.or(`status.eq.published,and(status.in.(reserved,sold),id.in.(${[...withPrints].join(",")}))`) : q.eq("status", "published");
   const { data } = await q;
@@ -112,4 +112,20 @@ export async function curationLog(artistId: string, limit = 20): Promise<Curatio
   const sb = await createClient();
   const { data, error } = await sb.from("curation_log").select("id,work_id,title,decision,note,created_at").eq("artist_id", artistId).order("created_at", { ascending: false }).limit(limit);
   return error ? [] : ((data as any) || []);
+}
+
+/* ---------- pedido de edição de obra publicada ---------- */
+export type WorkEdit = { id: string; work_id: string; changes: Record<string, any>; note: string; status: "pending" | "approved" | "rejected" | "cancelled"; reason: string | null; created_at: string; decided_at: string | null };
+/** O pedido de edição mais recente da obra (aberto ou o último decidido). */
+export async function lastWorkEdit(workId: string): Promise<WorkEdit | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.from("work_edits").select("*").eq("work_id", workId).neq("status", "cancelled").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return error ? null : ((data as WorkEdit) || null);
+}
+/** Admin: pedidos de edição abertos, com a obra como está agora. */
+export async function pendingWorkEdits() {
+  const sb = await createClient();
+  const { data, error } = await sb.from("work_edits").select(`*,work:works(${WORK_COLS},${ARTIST})`).eq("status", "pending").order("created_at");
+  if (error) return [];
+  return ((data as any[]) || []).map((e) => { const w = one(e.work); return { ...e, work: w ? { ...w, artist: one(w.artist) } : null }; }) as (WorkEdit & { work: Work | null })[];
 }

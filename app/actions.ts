@@ -50,6 +50,13 @@ export async function toggleFavorite(workId: string, on: boolean): Promise<Resul
 export const updatePrice = async (workId: string, price: number) => rpc("update_work_price", { p_work: workId, p_price: Math.round(price) });
 export const withdrawWork = async (workId: string) => rpc("withdraw_work", { p_work: workId });
 export const approveWorkDemo = async (workId: string) => rpc("demo_approve_work", { p_work: workId });
+/* obra publicada: pedido de edição (curadoria aprova), ocultar e remover */
+export const requestWorkEdit = async (workId: string, v: Record<string, unknown>, note: string) => rpc("request_work_edit", { p_work: workId, p: v, p_note: note });
+export const cancelWorkEdit = async (editId: string) => rpc("cancel_work_edit", { p_edit: editId });
+export const adminDecideWorkEdit = async (editId: string, approve: boolean, reason: string) => rpc("admin_decide_work_edit", { p_edit: editId, p_approve: approve, p_reason: reason });
+export const hideWork = async (workId: string) => rpc("set_work_hidden", { p_work: workId, p_hidden: true });
+export const showWork = async (workId: string) => rpc("set_work_hidden", { p_work: workId, p_hidden: false });
+export const removeWork = async (workId: string) => rpc("remove_work", { p_work: workId });
 
 export async function createWork(v: {
   title: string; year: number; cat: string; medium: string; h: number; w: number; edition?: string; price: number;

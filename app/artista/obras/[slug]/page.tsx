@@ -2,7 +2,8 @@ import { printOnly } from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/supabase/server";
-import { ordersForArtist, workBySlug, currentCommissionPct } from "@/lib/data";
+import { ordersForArtist, workBySlug, currentCommissionPct, lastWorkEdit } from "@/lib/data";
+import { RequestEditForm } from "@/components/forms/RequestEditForm";
 import { SecHead, Slab, Tag, Notice, Reprod } from "@/components/ui";
 import { EditWorkForm } from "@/components/forms/EditWorkForm";
 import { ActButton, PriceForm } from "@/components/area-client";
@@ -20,15 +21,15 @@ export default async function ObraArtista({ params }: { params: Promise<{ slug: 
   const me = await requireMember("artist");
   const a = await workBySlug((await params).slug);
   if (!a || a.artist_id !== me.id) notFound();
-  const [os, pct, cat, pr] = await Promise.all([ordersForArtist(me.id), currentCommissionPct(), printCatalog(), myPrintOffer(a.id)]);
+  const [os, pct, cat, pr, ed] = await Promise.all([ordersForArtist(me.id), currentCommissionPct(), printCatalog(), myPrintOffer(a.id), lastWorkEdit(a.id)]);
   const o = os.find((x) => x.work.id === a.id);
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Trilha"><Link href="/artista">Ateliê</Link><span aria-hidden="true">/</span><Link href="/artista/obras">Obras</Link><span aria-hidden="true">/</span><span aria-current="page">{a.title}</span></nav>
       <article className="detail">
-        <div className="detail-media"><Zoomable a={a}><Slab a={a} label={STATUS[a.status][0]} /></Zoomable></div>
+        <div className="detail-media"><Zoomable a={a}><Slab a={a} label={a.archived_at ? "Removida" : a.hidden_at ? "Oculta" : STATUS[a.status][0]} /></Zoomable></div>
         <div className="detail-info">
-          <div className="d-no"><span>{catNo(a.no)}</span><span className="g-tags"><Reprod a={a} />{a.changes_requested_at ? <span className="tag t-countered">Ajustes pedidos</span> : <Tag s={a.status} />}</span></div>
+          <div className="d-no"><span>{catNo(a.no)}</span><span className="g-tags"><Reprod a={a} />{a.changes_requested_at ? <span className="tag t-countered">Ajustes pedidos</span> : <Tag s={a.status} />}{a.archived_at ? <span className="tag t-closed">Removida</span> : a.hidden_at ? <span className="tag t-closed">Oculta</span> : null}</span></div>
           <div><h1 className="d-title">{a.title}</h1></div>
           <dl className="spec">
             <dt>Ano</dt><dd>{a.year}</dd><dt>Técnica</dt><dd>{a.medium}</dd>
@@ -49,6 +50,17 @@ export default async function ObraArtista({ params }: { params: Promise<{ slug: 
           {(a.status === "reserved" || a.status === "sold") && <div className="d-buy">
             <span className="price">{brl(o ? o.amount : a.price)}<small>{STATUS[a.status][0]}{o ? " · " + o.ref : ""}</small></span>
             {o && <Link className="btn ghost" href="/artista/vendas">Acompanhar venda <Icon n="right" /></Link>}</div>}
+          {a.status !== "review" && <div className="d-manage">
+            <p className="lab">Gerenciar obra</p>
+            {a.archived_at ? <Notice>Removida da galeria em {dateBR(a.archived_at)}. Fica guardada só no histórico, porque já teve venda.</Notice> : <>
+              <RequestEditForm a={a} last={ed} userId={me.id} />
+              {a.hidden_at ? <><Notice>Oculta desde {dateBR(a.hidden_at)}: não aparece na galeria e não vende, nem original nem prints.</Notice>
+                <ActButton action="showWork" args={[a.id]} ok="A obra voltou para a galeria." className="btn sm">Mostrar na galeria <Icon n="right" /></ActButton></>
+                : <ActButton action="hideWork" args={[a.id]} ok="Obra oculta. Ela some da galeria até você mostrar de novo." className="btn ghost sm" confirm="Ocultar? A obra sai da galeria e para de vender (original e prints) até você mostrar de novo.">Ocultar da galeria</ActButton>}
+              <ActButton action="removeWork" args={[a.id]} ok="Obra removida." className="linkbtn" go="/artista/obras"
+                confirm="Remover a obra? Sem vendas, ela é apagada de vez. Se já teve venda, sai da galeria e fica guardada só no histórico.">Remover obra</ActButton>
+            </>}
+          </div>}
         </div>
       </article>
       {a.status !== "review" && !a.reproduction && cat.ready && <section className="sub-sec" aria-labelledby="pr-t">

@@ -24,7 +24,7 @@ export default async function Obras({ searchParams }: { searchParams: Promise<{ 
     <div className="wrap">
       <PageHead title="Obras" label={`Olá, ${firstName(me.display_name)}`} intro="Cadastre, acompanhe a curadoria e libere prints. Toda obra passa pela curadoria antes de entrar na galeria." count={`${ws.length} obras`} />
       <div className="stats" style={{ ["--n" as any]: 4 }}>
-        <Link href="/artista/obras?status=published"><span className="lab">Na galeria</span><b>{pad(ws.filter((a) => a.status === "published").length)}</b></Link>
+        <Link href="/artista/obras?status=published"><span className="lab">Na galeria</span><b>{pad(ws.filter((a) => a.status === "published" && !a.hidden_at).length)}</b></Link>
         <Link href="/artista/obras?status=review"><span className="lab">Em curadoria</span><b>{pad(ws.filter((a) => a.status === "review").length)}</b></Link>
         <Link href="/artista/vendas"><span className="lab">Para enviar</span><b className={toShip ? "ok-c" : ""}>{pad(toShip)}</b></Link>
         <Link href="/artista/vendas"><span className="lab">A receber</span><b className="money">{brlCents(due)}</b></Link>

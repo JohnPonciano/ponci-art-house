@@ -18,7 +18,7 @@ export function WorkCard({ a, href, foot, sub, fav }: { a: Work; href: string; f
         {sub && <p className="card-en">{sub}</p>}
         <p className="card-meta first">{a.medium}</p>
         <p className="card-meta">{dims(a)}{a.edition ? " · " + a.edition : ""}</p>
-        <Reprod a={a} />{a.changes_requested_at ? <span className="tag t-countered">Ajustes pedidos</span> : (fav === undefined || a.status !== "published") && <Tag s={a.status} />}
+        <Reprod a={a} />{a.changes_requested_at ? <span className="tag t-countered">Ajustes pedidos</span> : (fav === undefined || a.status !== "published") && <Tag s={a.status} />}{a.archived_at ? <span className="tag t-closed">Removida</span> : a.hidden_at ? <span className="tag t-closed">Oculta</span> : null}
       </div>
       <div className="card-foot">{foot}</div>
     </Link>{fav != null && <FavButton workId={a.id} on={fav} title={a.title} />}</article>

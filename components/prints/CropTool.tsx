@@ -45,15 +45,30 @@ export function CropTool({ masterPath, ratio, label, userId, workId, onDone, onC
   const save = async () => {
     setBusy("Recortando…");
     try {
-      const c = document.createElement("canvas"); c.width = outW; c.height = outH;
-      c.getContext("2d")!.drawImage(img.bmp, Math.round(x * W), Math.round(y * H), outW, outH, 0, 0, outW, outH);
-      const png = img.type === "image/png";
-      const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej()), png ? "image/png" : "image/jpeg", 0.95));
+      // Sempre JPEG de alta qualidade (o cofre aceita até 50 MB; PNG de arquivo grande passa disso).
+      // Se o navegador não der conta da tela inteira (iPhone limita o tamanho do canvas), reduz só o necessário.
+      const LIMIT = 48 * 1048576;
+      let w = outW, h = outH, blob: Blob | null = null;
+      for (let tries = 0; tries < 3 && !blob; tries++) {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d");
+        if (g) {
+          g.imageSmoothingQuality = "high";
+          g.drawImage(img.bmp, Math.round(x * W), Math.round(y * H), outW, outH, 0, 0, w, h);
+          for (const q of [0.95, 0.9, 0.85, 0.8]) {
+            const b: Blob | null = await new Promise((res) => c.toBlob((bb) => res(bb), "image/jpeg", q));
+            if (!b) break;
+            if (b.size <= LIMIT) { blob = b; break; }
+          }
+        }
+        if (!blob) { const k = Math.sqrt(16_000_000 / (w * h)) || 0.7; const f = Math.min(0.85, k); w = Math.round(w * f); h = Math.round(h * f); }
+      }
+      if (!blob) throw new Error("encode");
       setBusy(`Enviando ${(blob.size / 1048576).toFixed(1)} MB…`);
-      const path = `${userId}/${workId}/recorte-${label.replace(/\D/g, "")}-${crypto.randomUUID()}.${png ? "png" : "jpg"}`;
-      const { error } = await createClient().storage.from("print-masters").upload(path, blob, { contentType: png ? "image/png" : "image/jpeg" });
+      const path = `${userId}/${workId}/recorte-${label.replace(/\D/g, "")}-${crypto.randomUUID()}.jpg`;
+      const { error } = await createClient().storage.from("print-masters").upload(path, blob, { contentType: "image/jpeg" });
       if (error) { setErr("O envio falhou: " + error.message); setBusy(""); return; }
-      await onDone({ path, w: outW, h: outH, x, y, cw, ch });
+      await onDone({ path, w, h, x, y, cw, ch });
     } catch { setErr("Não consegui recortar este arquivo. Tente um JPG ou PNG menor."); }
     setBusy("");
   };

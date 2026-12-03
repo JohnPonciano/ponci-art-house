@@ -69,6 +69,7 @@ export function BuyerPrints({ options, artist, workId, art, canBuy = true, demo 
       <p className="obp-ed"><b>{edition}</b>{isQ ? "Sem assinatura, enviado direto da gráfica" : o.signed ? (o.numbered ? `Assinado e numerado por ${artist}` : `Assinado por ${artist}`) : "Sem assinatura"}</p>
       <p className="ob-price">{brlCents(cur.price_cents)}<small>{title} · produzido sob demanda</small></p>
       {demo && !canBuy && <p className="obp-demo"><b>Exemplo.</b> Esta obra é de um artista de demonstração: o print mostra como a compra funciona, mas não pode ser comprado.</p>}
+      {!isQ && <p className="obp-slow"><b>Prazo um pouco maior.</b> O fine art é mais detalhado: cada impressão é conferida com atenção (cor, papel e acabamento) antes de sair, então leva alguns dias a mais que um quadro.</p>}
       {canBuy && <BuyButtons kind="print" work={workId} product={cur.product_id} size={cur.size_id} color={col} price={brlCents(cur.price_cents)} title={title} />}
       <p className="hint">Frete grátis. {isQ ? "Impresso e emoldurado depois do pagamento e enviado pronto para pendurar, com rastreio." : "Impresso por gráfica fine art homologada depois do pagamento e enviado com rastreio."}</p>
       {canBuy && custom && <CustomSizeForm info={custom} workId={workId} />}

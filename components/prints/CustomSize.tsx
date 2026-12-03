@@ -36,7 +36,7 @@ export function CustomSizeForm({ info, workId }: { info: CustomInfo; workId: str
       if (!r.ok) { toast(r.error!); return; }
       setSent(r.data as string); router.refresh();
     }); }}>
-      <p className="cs-t"><b>Tamanho sob medida</b>Na proporção da obra, para não cortar nada. A PONCI orça com a gráfica e você decide se compra.</p>
+      <p className="cs-t"><b>Tamanho sob medida</b>Na proporção da obra, para não cortar nada. A PONCI orça com a gráfica e você decide se compra. Por ser feito sob medida, exige mais atenção e leva alguns dias a mais para ficar pronto.</p>
       <div className="obp-chips" role="radiogroup" aria-label="Acabamento">{info.products.map((x) => (
         <button key={x.id} type="button" role="radio" aria-checked={x.id === p.id} onClick={() => setPid(x.id)}>{x.kind === "quadro" ? x.name : `Fine art · ${x.name}`}</button>))}</div>
       <div className="cs-dim">

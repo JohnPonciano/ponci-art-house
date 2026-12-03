@@ -2347,3 +2347,5 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 .cs-q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin-top:12px}
 .cs-q .cs-note,.cs-q .pr-acts,.cs-q .hint{grid-column:1/-1}
 @media (max-width:640px){.cs-q{grid-template-columns:1fr}}
+.obp-slow{font-size:14px;border-left:3px solid var(--ocre);padding:8px 0 8px 12px;color:var(--muted)}
+.obp-slow b{color:var(--ink);display:block}

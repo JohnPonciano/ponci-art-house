@@ -42,8 +42,8 @@ export function EditWorkForm({ a, open: open0 = false }: { a: Work; open?: boole
       </div>
       <label className="check"><input type="checkbox" checked={v.repro} onChange={(e) => setV({ ...v, repro: e.target.checked })} />
         <span><b>É uma reprodução</b> (impressão, fine art, pôster).</span></label>
-      <Field name="price" label="Preço" inputMode="numeric" value={v.price} onChange={on("price")} onBlur={() => { const n = parseMoney(v.price); if (n) setV({ ...v, price: brl(n) }); }} />
-      <Field as="textarea" name="desc" rows={5} label="Descrição" aside={`${v.desc.trim().length} / 40+`} value={v.desc} onChange={on("desc")} />
+      {a.original_for_sale !== false && <Field name="price" label="Preço do original (com frete)" inputMode="numeric" value={v.price} onChange={on("price")} onBlur={() => { const n = parseMoney(v.price); if (n) setV({ ...v, price: brl(n) }); }} />}
+      <Field as="textarea" name="desc" rows={5} label="Descrição" value={v.desc} onChange={on("desc")} />
       {err && <p className="err" role="alert">{err}</p>}
       <div className="form-actions" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <button className="btn" type="submit" disabled={pending}>{pending ? "Enviando…" : asked ? <>Reenviar para a curadoria <Icon n="right" /></> : <>Salvar <Icon n="check" /></>}</button>

@@ -33,7 +33,7 @@ export default async function Obras({ searchParams }: { searchParams: Promise<{ 
       {asked.length > 0 && <div className="curate-ask" style={{ marginTop: 20 }}><p className="lab">A curadoria pediu ajustes</p>
         <p>{asked.map((a, i) => <span key={a.id}>{i > 0 && ", "}<Link href={`/artista/obras/${a.slug}`} style={{ textDecoration: "underline" }}>{a.title}</Link></span>)}. Abra a obra, ajuste e reenvie.</p></div>}
       <div className="results-meta"><span>{list.length} {list.length === 1 ? "obra" : "obras"}</span><Link className="btn sm" href="/artista/obras/nova">Nova obra <Icon n="plus" /></Link></div>
-      {list.length ? <div className="board cat">{list.map((a) => <WorkCard key={a.id} a={a} href={`/artista/obras/${a.slug}`} foot={<><span className="price">{brl(a.price)}<small>Seu preço</small></span><span className="go">Gerenciar <Icon n="right" /></span></>} />)}</div>
+      {list.length ? <div className="board cat">{list.map((a) => <WorkCard key={a.id} a={a} href={`/artista/obras/${a.slug}`} foot={<><span className="price">{a.original_for_sale === false ? <>Só print<small>Original fora de venda</small></> : <>{brl(a.price)}<small>Preço do original</small></>}</span><span className="go">Gerenciar <Icon n="right" /></span></>} />)}</div>
         : <Empty title="Nenhuma obra com este status."><Link className="btn ghost" href="/artista/obras">Ver todas <Icon n="x" /></Link></Empty>}
       {log.length > 0 && <section className="sub-sec" aria-labelledby="cl-t">
         <h2 id="cl-t" className="lab" style={{ marginBottom: 12 }}>Histórico da curadoria</h2>

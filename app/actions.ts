@@ -105,8 +105,10 @@ export async function updateWorkReview(workId: string, v: {
   title: string; year: number; medium: string; h: number; w: number; edition: string; price: number; description: string; reproduction: boolean;
 }): Promise<Result> {
   if (!v.title.trim() || !v.medium.trim()) return { ok: false, error: "Preencha título e técnica." };
-  if (!(v.price >= 1)) return { ok: false, error: "Informe um preço." };
-  if (v.description.trim().length < 40) return { ok: false, error: "A descrição precisa de pelo menos 40 caracteres." };
+  const sb0 = await createClient();
+  const { data: w0 } = await sb0.from("works").select("original_for_sale,price").eq("id", workId).maybeSingle();
+  if ((w0 as any)?.original_for_sale === false) v = { ...v, price: (w0 as any).price ?? 0 };   // só print: não tem preço de original
+  else if (!(v.price >= 1)) return { ok: false, error: "Informe o preço do original." };
   return rpc("update_work_review", { p_work: workId, p: { ...v, h: Math.round(v.h), w: Math.round(v.w), price: Math.round(v.price) } });
 }
 

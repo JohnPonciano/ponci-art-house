@@ -38,7 +38,7 @@ export default async function ObraArtista({ params }: { params: Promise<{ slug: 
           </dl>
           {a.description?.length > 0 && <div className="d-desc">{a.description.map((p, i) => <p key={i}>{p}</p>)}</div>}
           {a.status === "review" && <div className="d-buy">
-            <span className="price">{brl(a.price)}<small>Preço proposto</small></span>
+            <span className="price">{printOnly(a) ? <>Só print<small>O original não está à venda</small></> : <>{brl(a.price)}<small>Preço proposto do original</small></>}</span>
             {a.changes_requested_at
               ? <div className="curate-ask"><p className="lab">A curadoria pediu ajustes · {dateBR(a.changes_requested_at)}</p><p>“{a.curation_note}”</p></div>
               : <Notice>A curadoria revisa documentação e imagem em até 3 dias úteis. Até lá, a obra não aparece para colecionadores.</Notice>}

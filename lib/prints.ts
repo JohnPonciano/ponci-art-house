@@ -15,6 +15,7 @@ export type PrintOption = {
   offer_id: string; edition: "open" | "limited"; edition_max: number | null; remaining: number | null; signed: boolean; numbered: boolean;
   product_id: string; product_name: string; paper: string; finish: string; size_id: string; label: string; w_cm: number; h_cm: number; price_cents: number;
   kind?: "fineart" | "quadro"; frame?: "none" | "tradicional" | "tradicional_vidro"; colors?: string[]; sort?: number;
+  crop?: { x: number; y: number; cw: number; ch: number; w: number; h: number } | null;
 };
 
 /** Catálogo ativo e se as regras de print estão completas (sem isso, nada publica). */

@@ -44,7 +44,7 @@ export function BuyerPrints({ options, artist, workId, art, canBuy = true, demo 
     <section className="ob-prints" aria-label="Prints e quadros">
       <p className="obp-what">Reprodução impressa, autorizada por {artist}. Não é a obra original.</p>
 
-      <PrintMockup art={art} p={{ w: cur.w_cm, h: cur.h_cm, label: cur.label, kind: isQ ? "quadro" : "fineart", frame: cur.frame || "none", color: col }}
+      <PrintMockup art={art} p={{ w: cur.w_cm, h: cur.h_cm, label: cur.label, kind: isQ ? "quadro" : "fineart", frame: cur.frame || "none", color: col, crop: cur.crop }}
         sizes={sizes.map((z) => ({ w: z.w_cm, h: z.h_cm, label: z.label }))} />
 
       {kinds.length > 1 && <div className="obp-seg" role="radiogroup" aria-label="Tipo">{kinds.map((k) => (

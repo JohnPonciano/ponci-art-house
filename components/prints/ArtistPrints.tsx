@@ -8,6 +8,7 @@ import { Markdown } from "@/components/Markdown";
 import { brlCents, parseCents, masterPxNeeded, masterFits, cm } from "@/lib/format";
 import * as P from "@/app/print-actions";
 import { imageDims } from "./imageDims";
+import { CropTool } from "./CropTool";
 import type { PrintProduct, PrintSize, PrintOffer, PrintOfferSize } from "@/lib/prints";
 
 type Quote = { final: number; fixed: number; artist_fee: number; payment_fee: number; tax: number; commission: number; signed_extra: number;
@@ -22,8 +23,8 @@ const SUGGEST: Record<string, number> = { A4: 4000, A3: 6000, A2: 10000, "50 × 
 const GROUP = { fineart: ["Fine art", "Papel de algodão de museu. Pode ser assinado por você."], quadro: ["Quadros e pôsteres", "Prontos para pendurar, impressos e enviados direto ao comprador pela gráfica. Sem assinatura."] } as const;
 const suggest = (z: PrintSize) => SUGGEST[z.label] ?? Math.round((4000 * Math.pow((z.w_cm * z.h_cm) / 623.7, 0.6)) / 500) * 500;
 
-export function ArtistPrints({ workId, userId, products, sizes, rulesReady, saved, prefill = null, wanted = false, avail = null, aspect = null }: {
-  workId: string; userId: string; products: PrintProduct[]; sizes: PrintSize[]; rulesReady: boolean; avail?: string[] | null; aspect?: number | null;
+export function ArtistPrints({ workId, userId, products, sizes, rulesReady, saved, prefill = null, wanted = false, avail = null, aspect = null, crops: crops0 = {} }: {
+  workId: string; userId: string; products: PrintProduct[]; sizes: PrintSize[]; rulesReady: boolean; avail?: string[] | null; aspect?: number | null; crops?: Record<string, { w: number; h: number }>;
   saved: { offer: PrintOffer; sizes: PrintOfferSize[] } | null;
   prefill?: { path: string; w: number; h: number } | null; wanted?: boolean;
 }) {
@@ -34,8 +35,20 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
   // formato da obra (do arquivo-mestre, senão da foto): quadros só nos tamanhos com a mesma proporção, para não cortar
   const ratioOf = (w?: number | null, h?: number | null) => (w && h ? Math.min(w, h) / Math.max(w, h) : null);
   const firstRatio = ratioOf(o?.master_w, o?.master_h) ?? ratioOf(prefill?.w, prefill?.h) ?? (aspect ? Math.min(aspect, 1 / aspect) : null);
+  // formato do tamanho (lado menor / maior), como o banco guarda o recorte: "0.750", "0.667", "1.000"
+  const zkey = (z: PrintSize) => (Math.min(z.w_cm, z.h_cm) / Math.max(z.w_cm, z.h_cm)).toFixed(3);
+  const [crops, setCrops] = useState<Record<string, { w: number; h: number }>>(crops0);
+  const fitsRatio = (z: PrintSize, ratio: number | null) => { const zr = Math.min(z.w_cm, z.h_cm) / Math.max(z.w_cm, z.h_cm); return ratio != null && Math.abs(ratio - zr) <= 0.03 * zr; };
+  // quadros: tamanhos no formato da obra, ou nos formatos que a artista já recortou
   const sizesFor = (p: PrintProduct, ratio: number | null) => sizes.filter((z) => (!avail || avail.includes(key(p.id, z.id)))
-    && (!p.aspect_strict || (ratio != null && Math.abs(ratio - Math.min(z.w_cm, z.h_cm) / Math.max(z.w_cm, z.h_cm)) <= 0.03 * Math.min(z.w_cm, z.h_cm) / Math.max(z.w_cm, z.h_cm))));
+    && (!p.aspect_strict || fitsRatio(z, ratio) || !!crops[zkey(z)]));
+  // formatos de quadro que ainda precisam de recorte (com os tamanhos de cada um)
+  const toCrop = (ratio: number | null) => { const m = new Map<string, PrintSize[]>();
+    products.filter((p) => p.aspect_strict).forEach((p) => sizes.forEach((z) => {
+      if ((avail && !avail.includes(key(p.id, z.id))) || fitsRatio(z, ratio) || crops[zkey(z)]) return;
+      const k = zkey(z); if (!m.get(k)?.some((x) => x.id === z.id)) m.set(k, [...(m.get(k) || []), z]); }));
+    return [...m.entries()]; };
+  const [cropping, setCropping] = useState<string | null>(null);
   const [pick, setPick] = useState<Record<string, string>>(() => {
     if (saved?.sizes.length) return Object.fromEntries(saved.sizes.map((s) => [key(s.product_id, s.size_id), money(s.artist_fee_cents)]));
     // sugestão: o primeiro papel fine art e os dois primeiros quadros, em todos os tamanhos que servem
@@ -146,8 +159,23 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
         <legend className="lab">03 · Papéis, quadros e tamanhos</legend>
         {(["fineart", "quadro"] as const).filter((g) => products.some((p) => (p.kind || "fineart") === g)).map((g) => <div key={g} className="pr-group">
         {products.some((p) => p.kind === "quadro") && <p className="pr-gname"><b>{GROUP[g][0]}</b><span className="hint">{GROUP[g][1]}</span></p>}
-        {g === "quadro" && products.filter((p) => p.kind === "quadro").every((p) => !sizesFor(p, ratio).length) && <p className="hint">
-          {ratio == null ? "Envie o arquivo para ver os tamanhos de quadro que servem nesta obra." : "Nenhum tamanho de quadro tem o formato desta obra, então ela sairia cortada. Fica só no fine art."}</p>}
+        {g === "quadro" && (ratio == null ? <p className="hint">Envie o arquivo para ver os tamanhos de quadro.</p> : toCrop(ratio).length > 0 && <div className="pr-crop">
+          <p className="hint">Os quadros abaixo têm outro formato. Recorte a obra e escolha a melhor parte para liberar esses tamanhos:</p>
+          <span className="pa-acts">{toCrop(ratio).map(([k, zs]) => (
+            <button key={k} type="button" className="btn sm ghost" disabled={!master || pending} onClick={() => setCropping(k)}>
+              Recortar para {zs.map((z) => z.label).join(", ")} <Icon n="right" /></button>))}</span>
+          {Object.keys(crops).length > 0 && <p className="hint">Já recortado: {Object.keys(crops).map((k) => sizes.filter((z) => zkey(z) === k).map((z) => z.label).join(", ")).join(" · ")}.
+            {" "}{Object.keys(crops).map((k) => <button key={k} type="button" className="linkbtn" onClick={() => setCropping(k)}>refazer {sizes.find((z) => zkey(z) === k)?.label}</button>)}</p>}
+        </div>)}
+        {g === "quadro" && cropping && master && <CropTool masterPath={master.path} ratio={+cropping} label={sizes.filter((z) => zkey(z) === cropping).map((z) => z.label).join(", ")} userId={userId} workId={workId}
+          onCancel={() => setCropping(null)} onDone={async (c) => {
+            const r = await P.setPrintCrop(workId, cropping, c);
+            if (!r.ok) { toast(r.error!); return; }
+            setCrops({ ...crops, [cropping]: { w: c.w, h: c.h } });
+            // marca os tamanhos liberados pelo recorte, com o valor sugerido
+            const n = { ...pick }; products.filter((p) => p.kind === "quadro").slice(0, 2).forEach((p) => sizes.filter((z) => zkey(z) === cropping && (!avail || avail.includes(key(p.id, z.id)))).forEach((z) => { if (!(key(p.id, z.id) in n)) n[key(p.id, z.id)] = money(suggest(z)); }));
+            setPick(n); setCropping(null); toast("Recorte salvo. Os tamanhos desse formato foram liberados."); router.refresh();
+          }} />}
         {products.filter((p) => (p.kind || "fineart") === g && sizesFor(p, ratio).length > 0).map((p) => (
           <div key={p.id} className="pr-prod">
             <p className="pr-pname"><b>{p.name}</b>{[p.paper, p.finish].filter(Boolean).join(" · ")}{p.colors?.length ? ` · moldura ${p.colors.join(", ").toLowerCase()} (o comprador escolhe)` : ""}{p.description && <small>{p.description}</small>}</p>
@@ -175,7 +203,8 @@ export function ArtistPrints({ workId, userId, products, sizes, rulesReady, save
                         <dt>Impostos ({String(q.tax_pct).replace(".", ",")}%)</dt><dd>{brlCents(q.tax)}</dd>
                         <dt>PONCI ({String(q.commission_pct).replace(".", ",")}%)</dt><dd>{brlCents(q.commission)}</dd>
                       </dl></details></> : <span className="hint">Calculando…</span>}</div>
-                    {master && <p className={"hint pr-res" + (masterFits(master.w, master.h, need) ? "" : " bad")}>{masterFits(master.w, master.h, need) ? "Resolução ok" : `Arquivo pequeno: precisa de ${need[0]} × ${need[1]} px (${p.min_dpi} dpi)`}</p>}
+                    {master && (() => { const cr = p.aspect_strict && !fitsRatio(z, ratio) ? crops[zkey(z)] : null; const fw = cr ? cr.w : master.w, fh = cr ? cr.h : master.h;
+                      return <p className={"hint pr-res" + (masterFits(fw, fh, need) ? "" : " bad")}>{cr ? "Recortado · " : ""}{masterFits(fw, fh, need) ? "Resolução ok" : `Arquivo pequeno: precisa de ${need[0]} × ${need[1]} px (${p.min_dpi} dpi)`}</p>; })()}
                   </>}
                 </li>);
             })}</ul>

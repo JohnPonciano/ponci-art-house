@@ -2213,3 +2213,13 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 .psup-sizes span{font:500 12px/1 var(--mono);padding:5px 7px;border:1.5px solid var(--ink)}
 .psup-sizes .no{color:var(--muted);border-color:var(--hair);text-decoration:line-through}
 @media (max-width:600px){.psup-row{grid-template-columns:1fr}}
+/* recorte para quadros */
+.pr-crop{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.crop{display:flex;flex-direction:column;gap:12px;padding:14px;border:var(--b);background:var(--paper);margin:8px 0 16px}
+.crop-stage{position:relative;margin:0 auto;user-select:none;touch-action:none;background:var(--slab-lt)}
+.crop-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.crop-win{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 2px #121211,0 0 0 2000px rgba(18,18,17,.6);cursor:move;z-index:1}
+.crop-ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.crop-ctl input[type=range]{width:220px;accent-color:var(--ink)}
+.crop-stage{overflow:hidden}
+.psup-sizes .cut{border-style:dashed}

@@ -25,7 +25,7 @@ select pg_temp.confere((select count(*) = 2 from public.print_product_sizes() wh
 select set_config('t.of', public.save_print_offer('00000000-0000-0000-0000-0000000a0d01','open',null,true,false,
   format('[{"product":"00000000-0000-0000-0000-0000000000e2","size":"00000000-0000-0000-0000-0000000000e3","fee_cents":3000},{"product":"00000000-0000-0000-0000-0000000000e2","size":"00000000-0000-0000-0000-0000000000e4","fee_cents":4000},{"product":"%s","size":"%s","fee_cents":6000}]', current_setting('t.fa'), current_setting('t.fa4'))::jsonb,
   '00000000-0000-0000-0000-0000000000a1/q1.png', 3000, 4500)::text, false);
-select pg_temp.espera_erro($$select public.print_authorization_preview(current_setting('t.of')::uuid)$$, 'cortaria', '30 × 40 numa obra 2:3 é recusado (cortaria a imagem)');
+select pg_temp.espera_erro($$select public.print_authorization_preview(current_setting('t.of')::uuid)$$, 'Recorte a obra', '30 × 40 numa obra 2:3 sem recorte é recusado');
 select public.save_print_offer('00000000-0000-0000-0000-0000000a0d01','open',null,true,false,
   format('[{"product":"00000000-0000-0000-0000-0000000000e2","size":"00000000-0000-0000-0000-0000000000e3","fee_cents":3000},{"product":"%s","size":"%s","fee_cents":6000}]', current_setting('t.fa'), current_setting('t.fa4'))::jsonb, null, null, null);
 select set_config('t.pv', (public.print_authorization_preview(current_setting('t.of')::uuid))::text, false);
@@ -98,3 +98,29 @@ select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.p
 set role authenticated;
 select pg_temp.confere((select from_cents = (select min(price_cents) from public.work_print_options('00000000-0000-0000-0000-0000000a0d01')) from public.print_min_prices() where work_id = '00000000-0000-0000-0000-0000000a0d01'), 'galeria recebe o menor preço de print da obra');
 reset role;
+
+-- ===== recorte: a artista recorta a obra 2:3 para o quadro 30 × 40 (3:4) =====
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select pg_temp.espera_erro($$select public.set_print_crop('00000000-0000-0000-0000-0000000a0d01','0.750','{"path":"00000000-0000-0000-0000-0000000000a1/c.jpg","w":3000,"h":3000,"x":0,"y":0,"cw":1,"ch":0.67}')$$, 'formato escolhido', 'recorte fora do formato é recusado');
+select pg_temp.espera_erro($$select public.set_print_crop('00000000-0000-0000-0000-0000000a0d01','0.750','{"path":"outra/c.jpg","w":3000,"h":4000,"x":0,"y":0,"cw":1,"ch":0.89}')$$, 'Arquivo inválido', 'recorte só na pasta da artista');
+select public.set_print_crop('00000000-0000-0000-0000-0000000a0d01','0.750','{"path":"00000000-0000-0000-0000-0000000000a1/c34.jpg","w":3000,"h":4000,"x":0,"y":0.05,"cw":1,"ch":0.8889}');
+reset role;
+select pg_temp.confere((select status = 'draft' from public.print_offers where id = current_setting('t.of')::uuid), 'mudar recorte tira os prints de venda até autorizar de novo');
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select public.save_print_offer('00000000-0000-0000-0000-0000000a0d01','open',null,true,false,
+  '[{"product":"00000000-0000-0000-0000-0000000000e2","size":"00000000-0000-0000-0000-0000000000e3","fee_cents":3000},{"product":"00000000-0000-0000-0000-0000000000e2","size":"00000000-0000-0000-0000-0000000000e4","fee_cents":4000}]', null, null, null);
+select set_config('t.pv2', (public.print_authorization_preview(current_setting('t.of')::uuid))::text, false);
+select pg_temp.confere((current_setting('t.pv2')::jsonb->>'body') like '%recorte que eu defini%', 'autorização diz que o quadro usa o recorte da artista');
+select public.publish_print_offer(current_setting('t.of')::uuid, current_setting('t.pv2')::jsonb->>'sha256');
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
+set role authenticated;
+select pg_temp.confere((select crop is not null and not (crop ? 'path') and (crop->>'y')::numeric = 0.05 from public.work_print_options('00000000-0000-0000-0000-0000000a0d01') where size_id = '00000000-0000-0000-0000-0000000000e4'), 'comprador recebe a posição do recorte (sem o arquivo)');
+select pg_temp.confere((select crop is null from public.work_print_options('00000000-0000-0000-0000-0000000a0d01') where size_id = '00000000-0000-0000-0000-0000000000e3'), 'no formato da obra, sem recorte');
+delete from public.cart_items;
+select public.cart_add('print','00000000-0000-0000-0000-0000000a0d01','00000000-0000-0000-0000-0000000000e2','00000000-0000-0000-0000-0000000000e4','Branca');
+select set_config('t.ck2', (public.checkout_create(null, null, null))->>'id', false);
+reset role;
+select pg_temp.confere((select master_path like '%c34.jpg' and orientation = 'v' from public.print_orders where checkout_id = current_setting('t.ck2')::uuid), 'pedido do 30 × 40 usa o arquivo recortado');

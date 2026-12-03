@@ -2,13 +2,14 @@
 import { frameHex } from "@/lib/format";
 
 const imageUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/works/${path}`;
-export type MockPrint = { w: number; h: number; label: string; kind: "fineart" | "quadro"; frame: "none" | "tradicional" | "tradicional_vidro"; color?: string | null };
+export type MockPrint = { w: number; h: number; label: string; kind: "fineart" | "quadro"; frame: "none" | "tradicional" | "tradicional_vidro"; color?: string | null;
+  crop?: { x: number; y: number; cw: number; ch: number; w: number; h: number } | null };
 type Art = { title: string; image_path?: string | null; w: number; h: number; img_w?: number | null; img_h?: number | null };
 
 /** O print escolhido na parede, acima de um sofá de 2 m: o tamanho, a moldura e a cor aparecem como vão ficar.
  *  Tudo em centímetros reais, então trocar de tamanho mostra a diferença de verdade. */
 export function PrintMockup({ art, p, sizes }: { art: Art; p: MockPrint; sizes: { w: number; h: number; label: string }[] }) {
-  const r = art.img_w && art.img_h ? art.img_w / art.img_h : art.w / art.h;
+  const r = p.crop ? p.crop.w / p.crop.h : art.img_w && art.img_h ? art.img_w / art.img_h : art.w / art.h;
   const land = r > 1.03, sq = Math.abs(r - 1) <= 0.03;
   const orient = (z: { w: number; h: number }) => sq ? [z.w, z.h] : land ? [Math.max(z.w, z.h), Math.min(z.w, z.h)] : [Math.min(z.w, z.h), Math.max(z.w, z.h)];
   const [pw, ph] = orient(p);
@@ -42,7 +43,11 @@ export function PrintMockup({ art, p, sizes }: { art: Art; p: MockPrint; sizes: 
           <rect x={ax} y={ay} width={pw} height={ph} fill={p.frame === "none" ? "#fbfaf7" : col} />
           {fw > 0 && <rect x={ax + fw} y={ay + fw} width={pw - 2 * fw} height={ph - 2 * fw} fill="#fbfaf7" />}
         </g>
-        {src ? <image href={src} x={ix} y={iy} width={iw} height={ih} preserveAspectRatio="xMidYMid slice" /> : <rect x={ix} y={iy} width={iw} height={ih} className="pmk-art" />}
+        {src && p.crop ? (
+          // recorte da artista: mostra só a parte escolhida da obra
+          <svg x={ix} y={iy} width={iw} height={ih} viewBox={`${p.crop.x * 1000} ${p.crop.y * 1000} ${p.crop.cw * 1000} ${p.crop.ch * 1000}`} preserveAspectRatio="none">
+            <image href={src} x="0" y="0" width="1000" height="1000" preserveAspectRatio="none" /></svg>)
+          : src ? <image href={src} x={ix} y={iy} width={iw} height={ih} preserveAspectRatio="xMidYMid slice" /> : <rect x={ix} y={iy} width={iw} height={ih} className="pmk-art" />}
         {fw > 0 && <rect x={ax + fw} y={ay + fw} width={pw - 2 * fw} height={ph - 2 * fw} fill="none" stroke="rgba(0,0,0,.25)" strokeWidth=".4" />}
         {p.frame === "tradicional_vidro" && <rect x={ax + fw} y={ay + fw} width={pw - 2 * fw} height={ph - 2 * fw} fill="url(#pmk-glass)" />}
         <g className="pmk-sofa">

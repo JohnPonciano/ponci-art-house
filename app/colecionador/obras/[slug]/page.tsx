@@ -16,7 +16,7 @@ import { BuyerPrints } from "@/components/prints/BuyerPrints";
 import { BuyModes } from "@/components/prints/BuyModes";
 import { BuyButtons } from "@/components/shop/BuyButtons";
 import { brlCents } from "@/lib/format";
-import { printOptions, workIsDemo } from "@/lib/prints";
+import { printCustomInfo, printOptions, workIsDemo } from "@/lib/prints";
 import { brl, catNo, CAT, dateBR, dims, dimsIn, EVENT_LABEL, firstName, PSTATUS, STATUS, printOnly } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -35,6 +35,7 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
   const rel = [...cat.filter((x) => x.artist_id === a.artist_id && x.id !== a.id), ...cat.filter((x) => x.artist_id !== a.artist_id && x.cat === a.cat && x.id !== a.id)].slice(0, 8);
   const demoWork = prints.length ? await workIsDemo(a.id) : false;
   const canBuyPrint = !demoWork || me.email.endsWith("@demo.ponci.art");
+  const custom = prints.length && canBuyPrint && !adm && me.role === "buyer" ? await printCustomInfo(a.id) : null;
   const po = printOnly(a);
   const originalBuy = po ? (adm ? <div className="d-buy"><p className="ob-price">Só print<small>O original não está à venda</small></p><Notice icon="shield">Você está vendo como admin.</Notice></div>
     : <div className="d-buy"><p className="ob-price">Só print<small>O original não está à venda</small></p><Notice>Os prints desta obra ainda estão sendo preparados. Salve nos favoritos pra ver quando chegarem.</Notice></div>) : (<>
@@ -68,8 +69,8 @@ export default async function ObraColecionador({ params }: { params: Promise<{ s
               {prints.length > 0 && <span><span className="tag t-print">Print</span> a partir de {brlCents(Math.min(...prints.map((x) => x.price_cents)))}</span>}</p>
           </header>
           <section className="ob-buy" aria-label="Aquisição">
-          {prints.length > 0 && !adm && po ? <BuyerPrints options={prints} artist={ar.display_name} workId={a.id} art={a} demo={demoWork} canBuy={canBuyPrint} />
-          : prints.length > 0 && !adm ? <BuyModes original={originalBuy} print={<BuyerPrints options={prints} artist={ar.display_name} workId={a.id} art={a} demo={demoWork} canBuy={canBuyPrint} />}
+          {prints.length > 0 && !adm && po ? <BuyerPrints options={prints} artist={ar.display_name} workId={a.id} art={a} demo={demoWork} canBuy={canBuyPrint} custom={custom} />
+          : prints.length > 0 && !adm ? <BuyModes original={originalBuy} print={<BuyerPrints options={prints} artist={ar.display_name} workId={a.id} art={a} demo={demoWork} canBuy={canBuyPrint} custom={custom} />}
             initial={a.status === "published" || myOrder ? "original" : "print"}
             originalLabel={myOrder ? "Reservada para você" : a.status === "published" ? `Peça única · ${brl(a.price)}` : a.status === "sold" ? "Vendida" : "Reservada"}
             printLabel={`A partir de ${brlCents(Math.min(...prints.map((x) => x.price_cents)))}`} /> : originalBuy}

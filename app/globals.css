@@ -2331,3 +2331,19 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 }
 .pr-ready{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .nw-consent{margin-top:4px}
+/* ---------- tamanho sob medida ---------- */
+.cs-open{align-self:flex-start;font-size:14px}
+.cs{display:flex;flex-direction:column;gap:12px;border-top:var(--b);padding-top:16px}
+.cs-t{display:flex;flex-direction:column;gap:2px;font-size:14px;color:var(--muted)}
+.cs-t b{color:var(--ink);font:700 15px/1.3 var(--grot)}
+.cs-dim{display:flex;align-items:flex-end;gap:10px}
+.cs-dim .field{flex:1;min-width:0}
+.cs-x{padding-bottom:12px;color:var(--muted)}
+.cs-h{display:block;padding:11px 0;font:700 16px/1.2 var(--grot)}
+.cs-err{color:var(--ocre)}
+.cs-done{flex-direction:row;align-items:flex-start;font-size:14px}
+.cs-sec{margin:20px 0 8px}
+.cs-sec>summary{cursor:pointer;padding:8px 0}
+.cs-q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin-top:12px}
+.cs-q .cs-note,.cs-q .pr-acts,.cs-q .hint{grid-column:1/-1}
+@media (max-width:640px){.cs-q{grid-template-columns:1fr}}

@@ -47,3 +47,15 @@ export async function adminMpConnect(token: string, sandbox: boolean): Promise<R
   } catch { return { ok: false, error: "Não consegui falar com o Mercado Pago agora. Tente de novo." }; }
 }
 export const adminCheckoutMarkPaid = async (id: string, note: string) => rpc("admin_checkout_mark_paid", { p_checkout: id, p_note: note });
+
+/* ---------- tamanho personalizado ---------- */
+export const requestPrintSize = async (work: string, product: string, wCm: number, color: string | null, note: string) =>
+  rpc("request_print_size", { p_work: work, p_product: product, p_w: wCm, p_color: color, p_note: note });
+export const cancelPrintSize = async (id: string) => rpc("cancel_print_size", { p_req: id });
+/** Aceita o orçamento: vira um pedido PED- para pagar, igual à sacola. */
+export async function acceptPrintSize(id: string): Promise<Result<{ id: string; ref: string; mp: boolean }>> {
+  return rpc("accept_print_size", { p_req: id, p_site: await site() });
+}
+export const adminQuotePrintSize = async (id: string, cost: number, ship: number, fee: number, note: string) =>
+  rpc("admin_quote_print_size", { p_req: id, p_cost_cents: Math.round(cost), p_shipping_cents: Math.round(ship), p_fee_cents: Math.round(fee), p_note: note });
+export const adminDeclinePrintSize = async (id: string, note: string) => rpc("admin_decline_print_size", { p_req: id, p_note: note });

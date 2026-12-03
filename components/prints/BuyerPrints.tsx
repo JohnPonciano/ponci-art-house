@@ -4,14 +4,15 @@ import { setScalePaper } from "@/components/ScaleLive";
 import { BuyButtons } from "@/components/shop/BuyButtons";
 import { brlCents, cm, frameHex } from "@/lib/format";
 import { PrintMockup } from "./PrintMockup";
-import type { PrintOption } from "@/lib/prints";
+import { CustomSizeForm } from "./CustomSize";
+import type { CustomInfo, PrintOption } from "@/lib/prints";
 
 type Art = { title: string; image_path?: string | null; w: number; h: number; img_w?: number | null; img_h?: number | null };
 const KIND = { quadro: ["Quadro ou pôster", "Pronto para pendurar"], fineart: ["Fine art", "Papel de algodão, para emoldurar"] } as const;
 
 /** Escolha de print pelo comprador: tipo (quadro/pôster ou fine art), acabamento, tamanho e cor da moldura,
  *  com a prévia na parede mudando junto. */
-export function BuyerPrints({ options, artist, workId, art, canBuy = true, demo = false }: { options: PrintOption[]; artist: string; workId: string; art: Art; canBuy?: boolean; demo?: boolean }) {
+export function BuyerPrints({ options, artist, workId, art, canBuy = true, demo = false, custom = null }: { options: PrintOption[]; artist: string; workId: string; art: Art; canBuy?: boolean; demo?: boolean; custom?: CustomInfo | null }) {
   const kinds = useMemo(() => (["quadro", "fineart"] as const).filter((k) => options.some((o) => (o.kind || "fineart") === k)), [options]);
   const [kind, setKind] = useState<"quadro" | "fineart">(kinds[0] || "fineart");
   const inKind = options.filter((o) => (o.kind || "fineart") === kind);
@@ -70,6 +71,7 @@ export function BuyerPrints({ options, artist, workId, art, canBuy = true, demo 
       {demo && !canBuy && <p className="obp-demo"><b>Exemplo.</b> Esta obra é de um artista de demonstração: o print mostra como a compra funciona, mas não pode ser comprado.</p>}
       {canBuy && <BuyButtons kind="print" work={workId} product={cur.product_id} size={cur.size_id} color={col} price={brlCents(cur.price_cents)} title={title} />}
       <p className="hint">Frete grátis. {isQ ? "Impresso e emoldurado depois do pagamento e enviado pronto para pendurar, com rastreio." : "Impresso por gráfica fine art homologada depois do pagamento e enviado com rastreio."}</p>
+      {canBuy && custom && <CustomSizeForm info={custom} workId={workId} />}
     </section>
   );
 }

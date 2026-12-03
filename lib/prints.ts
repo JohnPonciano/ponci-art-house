@@ -138,3 +138,32 @@ export async function workIsDemo(workId: string): Promise<boolean> {
   const { data, error } = await sb.rpc("work_is_demo", { p_work: workId });
   return !error && !!data;
 }
+
+/* ---------- tamanho personalizado ---------- */
+export type CustomInfo = { offer: string; w: number; h: number; products: { id: string; name: string; kind: "quadro" | "fineart"; colors: string[]; max_long: number; max_short: number }[] };
+export async function printCustomInfo(workId: string): Promise<CustomInfo | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("print_custom_info", { p_work: workId });
+  if (error || !data || !(data as any).products?.length) return null;
+  return data as CustomInfo;
+}
+export type SizeRequest = {
+  id: string; ref: string; status: "open" | "quoted" | "accepted" | "declined" | "cancelled"; w_cm: number; h_cm: number; frame_color: string | null; note: string;
+  suggested_fee_cents: number; cost_cents: number | null; shipping_cents: number | null; artist_fee_cents: number | null; price_cents: number | null;
+  admin_note: string | null; quoted_at: string | null; quote_until: string | null; created_at: string; checkout_id: string | null;
+  product: { name: string; kind: string } | null; work: { title: string; slug: string; image_path: string | null; artist: { display_name: string } | null } | null;
+  checkout?: { ref: string } | null;
+};
+const SR_SEL = "*,product:print_products(name,kind),work:works(title,slug,image_path,artist:profiles!works_artist_id_fkey(display_name)),checkout:checkouts(ref)";
+const srMap = (r: any): SizeRequest => ({ ...r, w_cm: Number(r.w_cm), h_cm: Number(r.h_cm), product: one(r.product), checkout: one(r.checkout),
+  work: r.work ? { ...one(r.work), artist: one(one(r.work)?.artist) } : null });
+export async function mySizeRequests(meId: string): Promise<SizeRequest[]> {
+  const sb = await createClient();
+  const { data } = await sb.from("print_size_requests").select(SR_SEL).eq("buyer_id", meId).order("created_at", { ascending: false }).limit(50);
+  return ((data as any[]) || []).map(srMap);
+}
+export async function adminSizeRequests(): Promise<SizeRequest[]> {
+  const sb = await createClient();
+  const { data } = await sb.from("print_size_requests").select(SR_SEL).order("created_at", { ascending: false }).limit(100);
+  return ((data as any[]) || []).map(srMap);
+}

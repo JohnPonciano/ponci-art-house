@@ -4,7 +4,8 @@ import { ordersForBuyer } from "@/lib/data";
 import { PageHead, Empty } from "@/components/ui";
 import { OrderBlock } from "@/components/area";
 import { Icon } from "@/components/Icon";
-import { myPrintOrders } from "@/lib/prints";
+import { myPrintOrders, mySizeRequests } from "@/lib/prints";
+import { SizeRequestCard } from "@/components/prints/CustomSize";
 import { myCheckouts } from "@/lib/shop";
 import { PrintOrderCard } from "@/components/prints/PrintOrders";
 import { brlCents, dateBR } from "@/lib/format";
@@ -15,8 +16,8 @@ const img = (p: string | null) => (p ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/
 
 export default async function MeusPedidos() {
   const me = await requireMember("buyer");
-  const [os, prs, cks] = await Promise.all([ordersForBuyer(me.id), myPrintOrders(me.id), myCheckouts(me.id)]);
-  const nothing = !os.length && !prs.length && !cks.length;
+  const [os, prs, cks, srs] = await Promise.all([ordersForBuyer(me.id), myPrintOrders(me.id), myCheckouts(me.id), mySizeRequests(me.id)]);
+  const nothing = !os.length && !prs.length && !cks.length && !srs.length;
   return (
     <div className="wrap">
       <PageHead title="Meus pedidos" label="Compras e entregas" intro="Seus pedidos, o pagamento e o caminho de cada obra até você. O valor fica em custódia com a PONCI até você confirmar o recebimento."
@@ -36,8 +37,13 @@ export default async function MeusPedidos() {
           </li>))}</ul>
       </section>}
 
+      {srs.some((r) => r.status === "open" || r.status === "quoted") && <section id="tamanhos" className="po-sec" aria-labelledby="aq-tm"><h2 className="lab" id="aq-tm">Tamanhos sob medida</h2>
+        {srs.filter((r) => r.status === "open" || r.status === "quoted").map((r) => <SizeRequestCard key={r.id} r={r} />)}</section>}
+
       {os.length > 0 && <section className="mp-sec" aria-labelledby="mp-o"><h2 className="lab" id="mp-o">Obras originais · acompanhar entrega</h2>
         <div style={{ borderTop: "var(--b)" }}>{os.map((o) => <OrderBlock key={o.id} o={o} side="buyer" />)}</div></section>}
+      {srs.some((r) => r.status !== "open" && r.status !== "quoted") && <section className="po-sec" aria-labelledby="aq-tm2"><h2 className="lab" id="aq-tm2">Tamanhos sob medida · histórico</h2>
+        {srs.filter((r) => r.status !== "open" && r.status !== "quoted").map((r) => <SizeRequestCard key={r.id} r={r} />)}</section>}
       {prs.length > 0 && <section id="prints" className="po-sec" aria-labelledby="aq-pr"><h2 className="lab" id="aq-pr">Prints · acompanhar entrega</h2>{prs.map((o) => <PrintOrderCard key={o.id} o={o} side="buyer" />)}</section>}
       <div style={{ height: "clamp(48px,8vw,100px)" }} />
     </div>

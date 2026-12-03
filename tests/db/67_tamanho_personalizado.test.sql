@@ -1,0 +1,56 @@
+-- Tamanho personalizado: comprador pede, admin orça, comprador aceita e paga; pagamento manual fecha o pedido inteiro.
+select set_config('t.w', '00000000-0000-0000-0000-0000000a1002', false);
+select set_config('t.p', (select id::text from public.print_products where active and kind = 'fineart' order by sort, name limit 1), false);
+select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
+set role authenticated;
+select pg_temp.confere((public.print_custom_info(current_setting('t.w')::uuid)->>'w')::int = 4000, 'comprador vê a proporção e os limites do arquivo');
+select pg_temp.espera_erro($$select public.request_print_size(current_setting('t.w')::uuid, current_setting('t.p')::uuid, 200)$$, '150', 'acima de 150 cm não');
+select pg_temp.espera_erro($$select public.request_print_size(current_setting('t.w')::uuid, current_setting('t.p')::uuid, 5)$$, '10 cm', 'abaixo de 10 cm não');
+select pg_temp.espera_erro($$select public.request_print_size(current_setting('t.w')::uuid, current_setting('t.p')::uuid, 90)$$, 'resolução', 'sem resolução: avisa o máximo');
+select set_config('t.ref', public.request_print_size(current_setting('t.w')::uuid, current_setting('t.p')::uuid, 25, null, 'Pra minha sala'), false);
+select pg_temp.confere((select h_cm = 37.5 and status = 'open' and suggested_fee_cents > 0 from public.print_size_requests where ref = current_setting('t.ref')), 'altura sai da proporção da obra (25 × 37,5)');
+select set_config('t.r', (select id::text from public.print_size_requests where ref = current_setting('t.ref')), false);
+select pg_temp.espera_erro($$select public.accept_print_size(current_setting('t.r')::uuid)$$, 'não está disponível', 'sem orçamento não dá para aceitar');
+select pg_temp.espera_erro($$select public.admin_quote_print_size(current_setting('t.r')::uuid, 5000, 0, 4000)$$, '', 'comprador não orça');
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1','admin@ponci.art','aal2');
+set role authenticated;
+select pg_temp.confere((select count(*) = 1 from public.print_size_requests where ref = current_setting('t.ref')), 'admin vê o pedido');
+select pg_temp.confere(public.admin_quote_print_size(current_setting('t.r')::uuid, 6000, 2500, 4500, 'Papel Canson') > 6000 + 2500 + 4500, 'orçamento: preço cobre custo, frete, artista, taxas e comissão');
+reset role;
+select pg_temp.confere((select status = 'quoted' and (breakdown->>'custom')::bool and quote_until > now() + interval '6 days' from public.print_size_requests where id = current_setting('t.r')::uuid), 'orçado, válido por 7 dias');
+select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
+set role authenticated;
+select set_config('t.ck', (public.accept_print_size(current_setting('t.r')::uuid))->>'id', false);
+reset role;
+select pg_temp.confere((select c.total_cents = r.price_cents and po.price_cents = r.price_cents and po.supplier_api is null and po.size_label like '25 × 37,5%' and po.checkout_id = c.id
+  from public.print_size_requests r join public.checkouts c on c.id = r.checkout_id join public.print_orders po on po.id = r.print_order_id where r.id = current_setting('t.r')::uuid), 'aceito: vira pedido de print (produção manual) com o pedido para pagar');
+select pg_temp.confere((select status = 'accepted' from public.print_size_requests where id = current_setting('t.r')::uuid), 'pedido de tamanho fechado');
+select pg_temp.confere((select not active from public.print_sizes where label = '25 × 37,5'), 'o tamanho sob medida não entra no catálogo');
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1','admin@ponci.art','aal2');
+set role authenticated;
+select public.admin_confirm_print_payment((select print_order_id from public.print_size_requests where id = current_setting('t.r')::uuid));
+reset role;
+select pg_temp.confere((select c.status = 'paid' and po.status = 'in_production' from public.checkouts c join public.print_orders po on po.checkout_id = c.id where c.id = current_setting('t.ck')::uuid),
+  'confirmar o pagamento do print fecha o pedido inteiro como pago');
+-- cancelar e recusar
+select pg_temp.como('00000000-0000-0000-0000-0000000000b1','colecionadora@demo.ponci.art');
+set role authenticated;
+select set_config('t.r2ref', public.request_print_size(current_setting('t.w')::uuid, current_setting('t.p')::uuid, 30), false);
+select set_config('t.r2', (select id::text from public.print_size_requests where ref = current_setting('t.r2ref')), false);
+select public.cancel_print_size(current_setting('t.r2')::uuid);
+select pg_temp.espera_erro($$select public.cancel_print_size(current_setting('t.r2')::uuid)$$, 'já respondido', 'não cancela duas vezes');
+select set_config('t.r3ref', public.request_print_size(current_setting('t.w')::uuid, current_setting('t.p')::uuid, 33), false);
+select set_config('t.r3', (select id::text from public.print_size_requests where ref = current_setting('t.r3ref')), false);
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000f1','admin@ponci.art','aal2');
+set role authenticated;
+select pg_temp.espera_erro($$select public.admin_decline_print_size(current_setting('t.r3')::uuid, '')$$, 'Explique', 'recusa precisa de motivo');
+select public.admin_decline_print_size(current_setting('t.r3')::uuid, 'A gráfica não faz esse papel nessa medida.');
+reset role;
+select pg_temp.confere((select status from public.print_size_requests where id = current_setting('t.r3')::uuid) = 'declined', 'recusado com motivo');
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1','artista@demo.ponci.art');
+set role authenticated;
+select pg_temp.confere((select count(*) = 0 from public.print_size_requests), 'artista não vê pedidos de compradores');
+select pg_temp.espera_erro($$select public.request_print_size(current_setting('t.w')::uuid, current_setting('t.p')::uuid, 25)$$, 'colecionadores', 'artista não pede tamanho');
+reset role;

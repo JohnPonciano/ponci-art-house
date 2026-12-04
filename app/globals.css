@@ -2438,3 +2438,4 @@ p.frete.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px}p.frete.
 .sp-desc{white-space:pre-line;font-size:14px}
 .sp-t td,.sp-t th{white-space:nowrap}
 .sp-steps{margin:12px 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.sp-num { width: 90px; }

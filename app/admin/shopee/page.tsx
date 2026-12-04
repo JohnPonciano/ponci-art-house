@@ -21,7 +21,7 @@ export default async function Shopee() {
   return (
     <div className="wrap">
       <PageHead title="Shopee" label="Quadros da Printile no marketplace" count={`${on.length} ${on.length === 1 ? "obra escolhida" : "obras escolhidas"}`}
-        intro="Você escolhe aqui quais obras vão para a Shopee. Só quadros e pôsteres (Printile), com o mesmo preço do site. Venda na Shopee vira pedido na Printile com a etiqueta da Shopee, sem ninguém digitar nada." />
+        intro="Você escolhe aqui quais obras vão para a Shopee. Só quadros e pôsteres (Printile). Na Shopee cada tamanho tem o próprio preço, calculado para sobrar a margem mínima depois da taxa dela. Venda na Shopee vira pedido na Printile com a etiqueta da Shopee, sem ninguém digitar nada." />
 
       <section className="pa-sec" aria-labelledby="sp-c">
         <div className="ig-head"><h2 className="lab" id="sp-c">Conexão com a loja</h2></div>
@@ -38,8 +38,8 @@ export default async function Shopee() {
 
       <section className="pa-sec" aria-labelledby="sp-f">
         <div className="ig-head"><h2 className="lab" id="sp-f">Taxas da Shopee</h2></div>
-        <p className="hint" style={{ margin: "0 0 12px" }}>Usadas para mostrar quanto sobra para a PONCI em cada tamanho. Confira os valores do seu plano no painel da Shopee.</p>
-        <ShopeeFees pct={s.fee_pct} fixed={s.fee_fixed_cents} />
+        <p className="hint" style={{ margin: "0 0 12px" }}>A Shopee cobra por faixa de preço. Com essas faixas e a margem mínima, cada tamanho ganha o menor preço (terminado em ,90) que deixa essa margem livre para a PONCI, já tirando custo, artista, imposto e reserva de reimpressão ({String(s.reserve_pct).replace(".", ",")}%). Nunca fica abaixo do preço do site. Confira as faixas do seu plano no painel da Shopee.</p>
+        <ShopeeFees tiers={s.fee_tiers} margin={s.min_margin_pct} />
       </section>
 
       <section className="pa-sec" aria-labelledby="sp-o">

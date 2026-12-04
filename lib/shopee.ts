@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export type ShopeeStatus = "queued" | "live" | "paused" | "error" | "removed";
 export type ShopeeRow = { work_id: string; title: string; slug: string; image_path: string | null; artist: string; hidden: boolean;
   listing: { status: ShopeeStatus; note: string; enabled_at: string; item_id: number | null; error: string | null } | null };
-export type ShopeeSettings = { fee_pct: number; fee_fixed_cents: number; partner_id: number | null; shop_id: number | null; shop_name: string | null; connected_at: string | null; last_error: string | null };
+export type ShopeeSettings = { fee_tiers: { upto: number | null; pct: number; fixed: number }[]; min_margin_pct: number; reserve_pct: number; partner_id: number | null; shop_id: number | null; shop_name: string | null; connected_at: string | null; last_error: string | null };
 
 export async function shopeeAdmin(): Promise<{ ready: boolean; settings: ShopeeSettings | null; rows: ShopeeRow[] }> {
   const sb = await createClient();
@@ -25,5 +25,5 @@ export async function shopeeAdmin(): Promise<{ ready: boolean; settings: ShopeeS
     .filter(Boolean) as ShopeeRow[];
   rows.sort((a, b) => Number(!!b.listing && b.listing.status !== "removed") - Number(!!a.listing && a.listing.status !== "removed") || a.title.localeCompare(b.title));
   const s: any = st.data;
-  return { ready: true, settings: s ? { ...s, fee_pct: Number(s.fee_pct) } : null, rows };
+  return { ready: true, settings: s ? { ...s, min_margin_pct: Number(s.min_margin_pct), reserve_pct: Number(s.reserve_pct) } : null, rows };
 }

@@ -166,7 +166,7 @@ function CommentForm({ postId, parentId, onDone, autoFocus, placeholder }: { pos
 
 /** Conversa da publicação: comentários com uma camada de respostas. */
 export function Thread({ postId, postAuthorId, viewer, comments, full }: { postId: string; postAuthorId: string; viewer: { id: string; role: string }; comments: Comment[]; full: boolean }) {
-  const { run, pending } = useRun(); const [replyTo, setReplyTo] = useState<string | null>(null);
+  const { run, pending } = useRun(); const [replyTo, setReplyTo] = useState<string | null>(null); const [delAsk, setDelAsk] = useState<string | null>(null);
   const top = comments.filter((c) => !c.parent_id);
   const kids = (id: string) => comments.filter((c) => c.parent_id === id);
   const canDel = (c: Comment) => c.author.id === viewer.id || postAuthorId === viewer.id;
@@ -179,7 +179,11 @@ export function Thread({ postId, postAuthorId, viewer, comments, full }: { postI
         {full && viewer.role === "admin" && <p className="c-acts"><button type="button" className="linkbtn" disabled={pending} onClick={() => run(() => D.moderateComment(c.id, true, "Removido pela moderação"), "Comentário removido.")}>Remover (moderação)</button></p>}
         {full && viewer.role !== "admin" && <p className="c-acts">
           {!child && <button type="button" className="linkbtn" onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}><Icon n="reply" />Responder</button>}
-          {canDel(c) && <button type="button" className="linkbtn" disabled={pending} onClick={() => run(() => D.deleteComment(c.id), "Comentário apagado.")}>Apagar</button>}</p>}
+          {canDel(c) && (delAsk === c.id
+            ? <span className="c-confirm"><span className="hint">Apagar {c.author.id === viewer.id ? "seu comentário" : "este comentário"}{kids(c.id).length ? " e as respostas" : ""}?</span>
+                <button type="button" className="linkbtn danger" disabled={pending} onClick={() => run(() => D.deleteComment(c.id), "Comentário apagado.", () => setDelAsk(null))}>Apagar</button>
+                <button type="button" className="linkbtn" onClick={() => setDelAsk(null)}>Cancelar</button></span>
+            : <button type="button" className="linkbtn" onClick={() => setDelAsk(c.id)}>Apagar</button>)}</p>}
         {full && !child && (kids(c.id).length > 0 || replyTo === c.id) && <ul className="c-list">
           {kids(c.id).map((k) => one(k, true))}
           {replyTo === c.id && <li className="c-item child"><CommentForm postId={postId} parentId={c.id} autoFocus placeholder={`Responder a ${personName(c.author)}…`} onDone={() => setReplyTo(null)} /></li>}

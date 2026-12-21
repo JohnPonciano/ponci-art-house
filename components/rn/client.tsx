@@ -101,12 +101,14 @@ export function NoteComposer({ userId, role, base, works = [], topic: t0 }: { us
     addEventListener("beforeunload", f); return () => removeEventListener("beforeunload", f);
   }, [dirty]);
   const discard = () => { setTitle(""); setBody(""); setRestored(false); try { localStorage.removeItem(key); } catch {} };
-  const makeCover = (s: Shot) => setShots([s, ...shots.filter((x) => x !== s)]);
+  const makeCover = (s: Shot) => setShots((cur) => [s, ...cur.filter((x) => x !== s)]);
   async function add(files: FileList | null) {
-    if (!files) return; const next = [...shots]; const list = Array.from(files); const bad: string[] = [];
-    setPrep(Math.min(list.length, 9 - next.length));
+    if (!files) return; const list = Array.from(files); const bad: string[] = [];
+    // cada foto pronta entra no estado ATUAL (a pessoa pode remover ou trocar a capa enquanto as outras carregam)
+    let room = 9 - shots.length;
+    setPrep(Math.max(0, Math.min(list.length, room)));
     for (const f of list) {
-      if (next.length >= 9) { toast("Até 9 fotos por nota."); break; }
+      if (room <= 0) { toast("Até 9 fotos por nota."); break; }
       if (!/^image\//.test(f.type)) { bad.push(f.name); continue; }
       try {
       const bmp = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
@@ -117,8 +119,8 @@ export function NoteComposer({ userId, role, base, works = [], topic: t0 }: { us
       const kt = Math.min(1, 640 / Math.max(cv.width, cv.height)); const ct = document.createElement("canvas");
       ct.width = Math.round(cv.width * kt); ct.height = Math.round(cv.height * kt); ct.getContext("2d")!.drawImage(cv, 0, 0, ct.width, ct.height);
       const thumb = await toJpeg(ct, 0.8);
-      next.push({ blob, thumb, url: URL.createObjectURL(blob), w: cv.width, h: cv.height });
-      setShots([...next]);
+      const shot = { blob, thumb, url: URL.createObjectURL(blob), w: cv.width, h: cv.height }; room--;
+      setShots((cur) => (cur.length >= 9 ? (URL.revokeObjectURL(shot.url), cur) : [...cur, shot]));
       } catch { bad.push(f.name); }
     }
     setPrep(0);
@@ -156,7 +158,7 @@ export function NoteComposer({ userId, role, base, works = [], topic: t0 }: { us
         {shots.map((s, i) => (
           <figure key={s.url}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={s.url} alt={`Foto ${i + 1}`} />
             {i === 0 ? <span>Capa</span> : <button type="button" className="rn-mkcover" onClick={() => makeCover(s)} aria-label={`Pôr a foto ${i + 1} como capa`}>capa</button>}
-            <button type="button" aria-label={`Remover a foto ${i + 1}`} onClick={() => { URL.revokeObjectURL(s.url); setShots(shots.filter((x) => x !== s)); }}><Icon n="x" /></button></figure>))}
+            <button type="button" aria-label={`Remover a foto ${i + 1}`} onClick={() => { URL.revokeObjectURL(s.url); setShots((cur) => cur.filter((x) => x !== s)); }}><Icon n="x" /></button></figure>))}
         {prep > 0 && <div className="rn-add rn-prep" role="status"><span>Preparando {prep > 1 ? `${prep} fotos` : "foto"}…</span></div>}
         {shots.length < 9 && !prep && <label className="rn-add"><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
           <Icon n="plus" /><span>{shots.length ? "Mais fotos" : "Fotos"}</span></label>}

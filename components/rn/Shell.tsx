@@ -5,9 +5,18 @@ import { useEffect, useState } from "react";
 import { Icon } from "../Icon";
 import { CookieLink } from "../CookieConsent";
 
-/* Quantas telas a pessoa já abriu dentro da Comunidade nesta sessão. No app instalado o document.referrer
-   fica vazio, então "Voltar" usa esta conta para saber se há uma tela anterior dentro da Comunidade. */
-let depth = 0;
+/* Existe uma tela anterior da Comunidade no histórico desta aba? Usa a Navigation API, que conhece a posição
+   real no histórico (trocar de tela por replace não cria entrada; voltar diminui a posição). No app instalado
+   o document.referrer fica vazio, por isso ele só serve de reserva onde a API não existe. */
+function prevInCommunity(base: string): boolean {
+  const nav = (window as any).navigation;
+  if (nav?.currentEntry && typeof nav.entries === "function") {
+    const i = nav.currentEntry.index; const prev = i > 0 ? nav.entries()[i - 1] : null;
+    if (!prev?.url) return false;
+    try { const u = new URL(prev.url); return u.origin === location.origin && (!base || u.pathname === base || u.pathname.startsWith(base + "/")); } catch { return false; }
+  }
+  return history.length > 1 && document.referrer.includes(location.host);
+}
 
 type P = { base: string; main: string; code: string; unseen: number; initials: string; buyer: boolean; area: string; admin?: boolean; avatar?: string | null };
 
@@ -15,7 +24,6 @@ type P = { base: string; main: string; code: string; unseen: number; initials: s
 export function RnNav({ base, main, initials, buyer, area, unseen, code, admin, avatar }: P) {
   const path = usePathname(); const sp = useSearchParams(); const b = base || "";
   useEffect(() => { document.body.classList.add("has-rntabs"); return () => document.body.classList.remove("has-rntabs"); }, []);
-  useEffect(() => { depth++; }, [path, sp]);
   const home = b || "/";
   const isHome = (path === home || path === b + "/") && sp.get("aba") !== "seguindo";
   const at = (p: string) => path === b + p || path.startsWith(b + p + "/");
@@ -82,5 +90,5 @@ export function SearchBox({ base, q }: { base: string; q: string }) {
 export function BackBtn({ base }: { base: string }) {
   const router = useRouter();
   // volta para a tela anterior quando ela é da Comunidade; aberta direto por um link, vai para o Início
-  return <button type="button" className="rn-backbtn" aria-label="Voltar" onClick={() => (depth > 1 || (history.length > 1 && document.referrer.includes(location.host)) ? router.back() : router.push(base || "/"))}><Icon n="left" /></button>;
+  return <button type="button" className="rn-backbtn" aria-label="Voltar" onClick={() => (prevInCommunity(base) ? router.back() : router.push(base || "/"))}><Icon n="left" /></button>;
 }

@@ -5,12 +5,17 @@ import { useEffect, useState } from "react";
 import { Icon } from "../Icon";
 import { CookieLink } from "../CookieConsent";
 
+/* Quantas telas a pessoa já abriu dentro da Comunidade nesta sessão. No app instalado o document.referrer
+   fica vazio, então "Voltar" usa esta conta para saber se há uma tela anterior dentro da Comunidade. */
+let depth = 0;
+
 type P = { base: string; main: string; code: string; unseen: number; initials: string; buyer: boolean; area: string; admin?: boolean; avatar?: string | null };
 
 /** Navegação da Comunidade: barra lateral no Mac (como no Instagram), topo + abas no iPhone. */
 export function RnNav({ base, main, initials, buyer, area, unseen, code, admin, avatar }: P) {
   const path = usePathname(); const sp = useSearchParams(); const b = base || "";
   useEffect(() => { document.body.classList.add("has-rntabs"); return () => document.body.classList.remove("has-rntabs"); }, []);
+  useEffect(() => { depth++; }, [path, sp]);
   const home = b || "/";
   const isHome = (path === home || path === b + "/") && sp.get("aba") !== "seguindo";
   const at = (p: string) => path === b + p || path.startsWith(b + p + "/");
@@ -68,7 +73,7 @@ export function SearchBox({ base, q }: { base: string; q: string }) {
   const router = useRouter(); const [v, setV] = useState(q);
   return (
     <form className="rn-searchpage" role="search" onSubmit={(e) => { e.preventDefault(); router.replace(`${base}/busca?q=${encodeURIComponent(v.trim())}`); }}>
-      <Icon n="search" /><input autoFocus={!q} value={v} onChange={(e) => setV(e.target.value)} placeholder="Buscar notas, artistas, técnicas…" aria-label="Buscar" enterKeyHint="search" type="search" />
+      <Icon n="search" /><input autoFocus={!q} value={v} onChange={(e) => setV(e.target.value)} placeholder="Artistas, notas, técnicas, cidades…" aria-label="Buscar" enterKeyHint="search" type="search" />
       {v && <button type="button" aria-label="Limpar" onClick={() => setV("")}><Icon n="x" /></button>}
     </form>
   );
@@ -76,5 +81,6 @@ export function SearchBox({ base, q }: { base: string; q: string }) {
 /** Voltar: para a tela anterior se veio de dentro da comunidade, senão para o início. */
 export function BackBtn({ base }: { base: string }) {
   const router = useRouter();
-  return <button type="button" className="rn-backbtn" aria-label="Voltar" onClick={() => (history.length > 1 && document.referrer.includes(location.host) ? router.back() : router.push(base || "/"))}><Icon n="left" /></button>;
+  // volta para a tela anterior quando ela é da Comunidade; aberta direto por um link, vai para o Início
+  return <button type="button" className="rn-backbtn" aria-label="Voltar" onClick={() => (depth > 1 || (history.length > 1 && document.referrer.includes(location.host)) ? router.back() : router.push(base || "/"))}><Icon n="left" /></button>;
 }

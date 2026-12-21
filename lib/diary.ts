@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 import { type Topic, type Person, type PostMedia, type Comment, type Post } from "@/lib/community";
+import { searchTerm } from "@/lib/search";
 export * from "@/lib/community";
 const PERSON = "id,role,display_name,city,practice,member_code,show_name,handle,avatar_path";
 export const SEL = `id,kind,topic,title,body,created_at,removed_at,removed_reason,author:profiles!posts_artist_id_fkey(${PERSON}),media:post_media(id,position,path,gen,w,h),work:works(id,slug,title,year,price,status,h,w,gen,image_path,img_w,img_h,medium,no,original_for_sale),likes:post_likes(count),comments:post_comments(count)`;
@@ -16,7 +17,7 @@ export type FeedMode = "tudo" | "seguindo" | "salvos";
 export async function feed(meId: string, mode: FeedMode, topic?: Topic | null, before?: string, search?: string, size = PAGE) {
   const sb = await createClient();
   let q = sb.from("posts").select(SEL).is("removed_at", null).order("created_at", { ascending: false }).limit(size + 1);
-  const term = (search || "").replace(/[%,()*]/g, " ").trim().slice(0, 60);
+  const term = searchTerm(search);
   if (term) q = q.or(`title.ilike.%${term}%,body.ilike.%${term}%`);
   if (before) q = q.lt("created_at", before);
   if (topic) q = q.eq("topic", topic);
@@ -32,6 +33,29 @@ export async function feed(meId: string, mode: FeedMode, topic?: Topic | null, b
   const rows = (((await q).data as any[]) || []).map(norm);
   return { posts: rows.slice(0, size), more: rows.length > size };
 }
+/** Busca de pessoas: artistas e o perfil oficial pelo nome, @, técnica ou cidade.
+    Colecionadores ficam de fora (aparecem por código e não são procurados pelo nome). */
+export async function searchPeople(q: string, size = 12) {
+  const term = searchTerm(q); if (term.length < 2) return [] as Person[];
+  const sb = await createClient();
+  const { data } = await sb.from("profiles").select(PERSON).eq("role", "artist").eq("status", "active")
+    .or(`display_name.ilike.%${term}%,handle.ilike.%${term.replace(/^@/, "")}%,practice.ilike.%${term}%,city.ilike.%${term}%`)
+    .order("display_name").limit(size);
+  return ((data as any[]) || []) as Person[];
+}
+/** Artistas para seguir: ativos, que a pessoa ainda não segue; quem publicou há pouco vem primeiro. */
+export async function suggestedArtists(meId: string, size = 8) {
+  const sb = await createClient();
+  const [{ data: arts }, follows, { data: recent }] = await Promise.all([
+    sb.from("profiles").select(PERSON).eq("role", "artist").eq("status", "active").neq("member_code", "PONCI").neq("id", meId).limit(200),
+    myFollows(meId),
+    sb.from("posts").select("artist_id,created_at").is("removed_at", null).order("created_at", { ascending: false }).limit(200),
+  ]);
+  const last = new Map<string, number>(); ((recent as any[]) || []).forEach((r, i) => { if (!last.has(r.artist_id)) last.set(r.artist_id, i); });
+  return (((arts as any[]) || []) as Person[]).filter((a) => !follows.has(a.id))
+    .sort((a, b) => (last.get(a.id) ?? 1e9) - (last.get(b.id) ?? 1e9) || a.display_name.localeCompare(b.display_name, "pt-BR")).slice(0, size);
+}
+
 /** Perfil público na comunidade (por código de membro) com números que não expõem seguidores. */
 export async function memberByCode(code: string) {
   const sb = await createClient();

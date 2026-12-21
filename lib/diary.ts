@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 import { type Topic, type Person, type PostMedia, type Comment, type Post } from "@/lib/community";
-import { searchTerm } from "@/lib/search";
+import { searchTerm, likeLiteral } from "@/lib/search";
 export * from "@/lib/community";
 const PERSON = "id,role,display_name,city,practice,member_code,show_name,handle,avatar_path";
 export const SEL = `id,kind,topic,title,body,created_at,removed_at,removed_reason,author:profiles!posts_artist_id_fkey(${PERSON}),media:post_media(id,position,path,gen,w,h),work:works(id,slug,title,year,price,status,h,w,gen,image_path,img_w,img_h,medium,no,original_for_sale),likes:post_likes(count),comments:post_comments(count)`;
@@ -17,7 +17,7 @@ export type FeedMode = "tudo" | "seguindo" | "salvos";
 export async function feed(meId: string, mode: FeedMode, topic?: Topic | null, before?: string, search?: string, size = PAGE) {
   const sb = await createClient();
   let q = sb.from("posts").select(SEL).is("removed_at", null).order("created_at", { ascending: false }).limit(size + 1);
-  const term = searchTerm(search);
+  const term = likeLiteral(searchTerm(search));
   if (term) q = q.or(`title.ilike.%${term}%,body.ilike.%${term}%`);
   if (before) q = q.lt("created_at", before);
   if (topic) q = q.eq("topic", topic);
@@ -36,10 +36,12 @@ export async function feed(meId: string, mode: FeedMode, topic?: Topic | null, b
 /** Busca de pessoas: artistas e o perfil oficial pelo nome, @, técnica ou cidade.
     Colecionadores ficam de fora (aparecem por código e não são procurados pelo nome). */
 export async function searchPeople(q: string, size = 12) {
-  const term = searchTerm(q); if (term.length < 2) return [] as Person[];
+  // "@ana_silva" procura "ana_silva" (o @ não faz parte do handle nem do nome)
+  const raw = searchTerm(q).replace(/^@+/, ""); if (raw.length < 2) return [] as Person[];
+  const term = likeLiteral(raw);
   const sb = await createClient();
   const { data } = await sb.from("profiles").select(PERSON).eq("role", "artist").eq("status", "active")
-    .or(`display_name.ilike.%${term}%,handle.ilike.%${term.replace(/^@/, "")}%,practice.ilike.%${term}%,city.ilike.%${term}%`)
+    .or(`display_name.ilike.%${term}%,handle.ilike.%${term}%,practice.ilike.%${term}%,city.ilike.%${term}%`)
     .order("display_name").limit(size);
   return ((data as any[]) || []) as Person[];
 }

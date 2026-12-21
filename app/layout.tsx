@@ -21,8 +21,8 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
   appleWebApp: { capable: true, title: "PONCI", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false, email: false, address: false },
-  // pede a ferramentas de IA que não usem textos e imagens do site (convenção noai/noimageai)
-  robots: "index, follow, noai, noimageai",
+  // textos podem ser lidos e citados por buscadores e assistentes de IA; imagens não vão para geradores (noimageai)
+  robots: "index, follow, noimageai",
   // verificação do domínio no Meta (Facebook/Instagram)
   other: { "facebook-domain-verification": "2vb2pwqyrm97omdi3rm1rvb47pcj1v" },
 };

@@ -130,3 +130,22 @@ export async function pendingWorkEdits() {
   if (error) return [];
   return ((data as any[]) || []).map((e) => { const w = one(e.work); return { ...e, work: w ? { ...w, artist: one(w.artist) } : null }; }) as (WorkEdit & { work: Work | null })[];
 }
+
+/* ---------- obra pública (/obra/[slug]): sem login, sem preço, só miniatura ---------- */
+export type PublicWork = {
+  id: string; slug: string; no: number; title: string; year: number; cat: string; medium: string; h: number; w: number; edition: string | null;
+  description: string[]; gen: any; image_path: string | null; img_w: number | null; img_h: number | null; reproduction: boolean;
+  original_for_sale: boolean; has_prints: boolean; created_at: string; artist_name: string; artist_city: string | null; artist_practice: string | null;
+};
+/** Null se a obra não for pública (ou se a migração ainda não estiver aplicada). */
+export async function publicWork(slug: string): Promise<PublicWork | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("public_work", { p_slug: slug });
+  return error ? null : (((data as any[]) || [])[0] as PublicWork) || null;
+}
+/** Slugs das obras públicas, para o sitemap. Vazio sem a migração. */
+export async function publicWorksIndex(): Promise<{ slug: string; created_at: string }[]> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("public_works_index", { p_limit: 5000 });
+  return error ? [] : ((data as any[]) || []);
+}

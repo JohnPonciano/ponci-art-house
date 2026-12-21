@@ -9,6 +9,9 @@ brutalista do protótipo original (`docs/referencia/`).
 | Rota | O que é |
 |---|---|
 | `/` | Landing: duas portas, vitrine com preço trancado, manifesto, como funciona, FAQ, pedido de convite (grava em `access_requests`). |
+| `/para-artistas`, `/para-colecionadores` | Páginas públicas de captação, com perguntas frequentes em JSON-LD e o pedido de acesso. |
+| `/obra/[slug]` | Página pública da obra: miniatura, artista, técnica, sem preço; leva ao pedido de acesso ou à compra (membro). |
+| `/robots.txt`, `/llms.txt`, `/sitemap.xml` | Gerados de `lib/ai.ts`: treino de IA barrado, assistentes de IA leem as páginas públicas. Ver `docs/evolucao/04-descoberta-por-ia.md`. |
 | `/entrar?perfil=artista\|colecionador` | Login. Botão de conta demo. |
 | `/cadastro` | Criar conta com **código de convite** (o código define o papel). |
 | `/artista` … `/obras`, `/obras/nova`, `/obras/[slug]`, `/propostas`, `/vendas`, `/perfil` | Área do artista: ateliê, curadoria, upload de foto, aceitar/recusar/contrapropor, custódia e repasse. |

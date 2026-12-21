@@ -9,8 +9,8 @@ const PRACTICE = ["Pintura", "Escultura e objeto", "Obra sobre papel", "Fotograf
 const BUDGET = ["Até R$ 20 mil", "R$ 20 mil a R$ 60 mil", "R$ 60 mil a R$ 150 mil", "Acima de R$ 150 mil"];
 const empty = { name: "", email: "", city: "", link: "", practice: "", msg: "" };
 
-export function AccessForm() {
-  const [role, setRole] = useState<"artist" | "buyer">("artist");
+export function AccessForm({ initial = "artist" }: { initial?: "artist" | "buyer" } = {}) {
+  const [role, setRole] = useState<"artist" | "buyer">(initial);
   const [v, setV] = useState(empty); const [err, setErr] = useState<Record<string, string>>({});
   const [status, setStatus] = useState(""); const [done, setDone] = useState<{ ref: string; role: string; name: string; email: string } | null>(null);
   const [pending, start] = useTransition();

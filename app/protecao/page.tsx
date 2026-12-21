@@ -13,7 +13,8 @@ export const metadata: Metadata = {
 const FAZEMOS: [string, string][] = [
   ["Acervo só para membros", "As obras completas, os preços e os detalhes só aparecem para quem entrou na rede com convite."],
   ["Vitrine pública em miniatura", "Do lado de fora, a página inicial mostra só miniaturas de algumas obras. A versão em tamanho grande fica na área de membros."],
-  ["Robôs de IA barrados", "O nosso robots.txt bloqueia os robôs de coleta das empresas de IA e sinaliza que o conteúdo do site não pode ser usado para treinar nem alimentar modelos."],
+  ["Robôs de treino barrados", "O nosso robots.txt bloqueia os robôs de coleta para treino das empresas de IA e sinaliza que nada do site pode ser usado para treinar modelos."],
+  ["IA que indica, sim; IA que copia, não", "Assistentes como ChatGPT, Claude ou Perplexity podem ler as páginas públicas e mostrar a miniatura de uma obra com o link de onde ela está à venda. Isso leva comprador até a artista. Copiar a obra para treinar ou imitar estilo continua proibido."],
   ["Comunidade fechada", "Posts, fotos de ateliê e conversas da comunidade só abrem para membros logados."],
   ["Nada de vender obra para treino", "A PONCI não vende nem licencia obras, imagens ou dados de membros para treinar inteligência artificial."],
   ["Reprodução sempre identificada", "Impressões e fine art levam a etiqueta REPROD, para ninguém confundir cópia com original."],
@@ -38,7 +39,7 @@ export default function Protecao() {
             <div className="prot-txt">
               <p>A gente não é contra tecnologia. A própria PONCI usa ferramentas digitais, inclusive inteligência artificial, para trabalhar melhor no dia a dia. IA é ótima para organizar, revisar, traduzir, tirar dúvida e poupar tempo.</p>
               <p className="prot-quote">“A IA existe para facilitar a nossa vida, não para sobrescrever o trabalho de ninguém.”</p>
-              <p>O problema não é a ferramenta. É usar a obra dos outros sem permissão. Por isso as obras daqui ficam atrás da porta.</p>
+              <p>O problema não é a ferramenta. É usar a obra dos outros sem permissão. Por isso as obras daqui ficam atrás da porta para quem quer copiar, e abertas para quem quer indicar e comprar.</p>
             </div>
           </div>
           <div className="prot-row">
@@ -55,7 +56,7 @@ export default function Protecao() {
           <div className="prot-row">
             <h2 className="prot-h">Proteção, não elitismo</h2>
             <div className="prot-txt">
-              <p>A porta é fechada para robô, não para gente. Qualquer artista ou colecionador pode pedir convite, de qualquer lugar do Brasil e em qualquer momento da carreira. A curadoria lê cada pedido com calma.</p>
+              <p>A porta é fechada para a cópia, não para gente. Qualquer artista ou colecionador pode pedir convite, de qualquer lugar do Brasil e em qualquer momento da carreira. A curadoria lê cada pedido com calma.</p>
               <div className="prot-acts">
                 <Link className="btn" href="/#acesso">Pedir meu convite <Icon n="right" /></Link>
                 <Link className="btn ghost" href="/#perguntas">Mais perguntas</Link>

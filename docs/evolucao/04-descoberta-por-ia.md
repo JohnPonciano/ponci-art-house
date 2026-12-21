@@ -47,8 +47,8 @@ Sinal no robots: `Content-Signal: search=yes, ai-input=yes, ai-train=no`. Meta `
 
 ## 3. O que depende de você (fora do código), em ordem de impacto
 
-1. **Aplicar a migração** `20261221120000_obra_publica.sql` no Supabase. Sem ela, `/obra/*` dá 404 e o
-   sitemap sai só com as páginas fixas (o resto funciona).
+1. ~~Aplicar a migração `20261221120000_obra_publica.sql` no Supabase.~~ Aplicada em produção em 21/12/2026.
+   Falta publicar o código (merge no `main`) para `/obra/*`, `/llms.txt` e o sitemap irem ao ar.
 2. **Bing Webmaster Tools**: cadastrar `ponci.art` e enviar o sitemap. ChatGPT Search, Copilot e parte das
    respostas da Alexa usam o índice do Bing. É o passo mais barato e mais importante.
 3. **Google Search Console**: mesmo processo (alimenta Gemini e AI Overviews).
